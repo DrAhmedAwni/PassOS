@@ -1,0 +1,117 @@
+name: PassOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: nrwl/nx-set-shas@v4
+      - name: Formatting
+        run: pnpm format:check
+      - name: Affected lint, typecheck, unit tests, and builds
+        run: pnpm nx affected -t lint typecheck test build
+      - name: Contract tests
+        run: pnpm test:contract
+      - name: Component tests
+        run: pnpm test:component
+      - name: Integration tests
+        run: pnpm test:integration
+      - name: Security tests
+        run: pnpm test:security
+      - name: Web E2E test discovery
+        run: pnpm test:e2e:web --list
+      - name: Scanner E2E test discovery
+        run: pnpm test:e2e:scanner
+      - run: pnpm openapi:check
+
+  static-analysis:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v4
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+      - name: Generate dependency SBOM
+        run: |
+          mkdir -p artifacts
+          pnpm dlx @cyclonedx/cyclonedx-npm --output-file artifacts/sbom.json
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@v2
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-evidence
+          path: artifacts/
+
+  container-scan:
+    needs: quality
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: api
+            dockerfile: infra/containers/Dockerfile.api
+          - name: workers
+            dockerfile: infra/containers/Dockerfile.workers
+          - name: user-web
+            dockerfile: infra/containers/Dockerfile.user-web
+          - name: admin-web
+            dockerfile: infra/containers/Dockerfile.admin-web
+          - name: platform-console
+            dockerfile: infra/containers/Dockerfile.platform-console
+          - name: scanner-build
+            dockerfile: infra/containers/Dockerfile.scanner-build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --file "${{ matrix.dockerfile }}" --tag "passos/${{ matrix.name }}:ci" .
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: passos/${{ matrix.name }}:ci
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  package:
+    needs: [quality, static-analysis, supply-chain, container-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record immutable packaging boundary
+        run: |
+          echo "Image build, vulnerability scan, provenance, and signing are enabled when registry identities are approved."
+          echo "This step does not claim an image was signed."

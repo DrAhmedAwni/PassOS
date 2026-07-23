@@ -1,0 +1,41 @@
+{{- if .Values.backups.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "passos.fullname" . }}-backup-verify
+spec:
+  schedule: {{ .Values.backups.verificationSchedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup-verifier
+              image: {{ .Values.backups.verifierImage | quote }}
+              args:
+                - verify-recoverable-point
+                - --max-rpo-minutes={{ .Values.backups.postgresql.maxRpoMinutes }}
+                - --pitr-window-days={{ .Values.backups.postgresql.pitrWindowDays }}
+                - --object-version-days={{ .Values.backups.objectStorage.versionRetentionDays }}
+              envFrom:
+                - secretRef:
+                    name: {{ .Values.secrets.existingSecret }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: 250m, memory: 256Mi }
+{{- end }}

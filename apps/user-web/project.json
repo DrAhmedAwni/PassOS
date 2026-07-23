@@ -1,0 +1,30 @@
+{
+  "name": "user-web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/user-web/src",
+  "projectType": "application",
+  "tags": ["scope:user", "layer:ui", "type:web"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/user-web"],
+      "options": { "command": "vite build --config apps/user-web/vite.config.ts" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vite --config apps/user-web/vite.config.ts" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint apps/user-web --max-warnings=0" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/user-web/tsconfig.json" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/user-web --passWithNoTests" }
+    }
+  }
+}

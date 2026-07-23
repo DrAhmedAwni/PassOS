@@ -1,0 +1,30 @@
+{
+  "name": "platform-console",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/platform-console/src",
+  "projectType": "application",
+  "tags": ["scope:platform", "layer:ui", "type:web"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/platform-console"],
+      "options": { "command": "vite build --config apps/platform-console/vite.config.ts" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vite --config apps/platform-console/vite.config.ts --port 4202" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint apps/platform-console --max-warnings=0" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/platform-console/tsconfig.json" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/platform-console --passWithNoTests" }
+    }
+  }
+}

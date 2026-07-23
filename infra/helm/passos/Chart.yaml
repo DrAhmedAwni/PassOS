@@ -1,0 +1,6 @@
+apiVersion: v2
+name: passos
+description: PassOS modular API, workers, and web application deployment
+type: application
+version: 0.1.0
+appVersion: '0.1.0'

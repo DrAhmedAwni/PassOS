@@ -1,0 +1,30 @@
+{
+  "name": "admin-web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/admin-web/src",
+  "projectType": "application",
+  "tags": ["scope:admin", "layer:ui", "type:web"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/admin-web"],
+      "options": { "command": "vite build --config apps/admin-web/vite.config.ts" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vite --config apps/admin-web/vite.config.ts --port 4201" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint apps/admin-web --max-warnings=0" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/admin-web/tsconfig.json" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/admin-web --passWithNoTests" }
+    }
+  }
+}

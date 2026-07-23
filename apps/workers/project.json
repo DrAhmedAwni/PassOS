@@ -1,0 +1,30 @@
+{
+  "name": "workers",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/workers/src",
+  "projectType": "application",
+  "tags": ["scope:platform", "layer:adapter", "type:worker"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/workers"],
+      "options": { "command": "node tools/build/build-node-app.mjs workers" }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsx watch apps/workers/src/main.ts" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint apps/workers --max-warnings=0" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/workers/tsconfig.json" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/workers --passWithNoTests" }
+    }
+  }
+}

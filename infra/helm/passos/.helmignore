@@ -1,0 +1,9 @@
+.git/
+.idea/
+.vscode/
+*.tmp
+*.secret.yaml
+secrets/
+*.key
+*.crt
+values.local.yaml

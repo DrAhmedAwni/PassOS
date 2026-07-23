@@ -1,0 +1,6 @@
+global:
+  environment: staging
+api:
+  replicas: 2
+workers:
+  replicas: 2

@@ -1,0 +1,1200 @@
+openapi: 3.1.0
+info:
+  title: PassOS R1 API
+  version: 1.0.0-draft
+  license:
+    name: Proprietary
+    identifier: LicenseRef-PassOS-Proprietary
+  description: >-
+    Contract-first baseline for PassOS R1. Every operation is tenant-aware,
+    authorization-checked server-side, auditable, observable, and fail-secure.
+servers:
+  - url: /v1
+security:
+  - oidc: []
+tags:
+  - { name: Authentication, description: Workforce sessions and assurance. }
+  - { name: Tenants, description: SaaS tenant provisioning and lifecycle. }
+  - { name: Organizations, description: Customer organization readiness. }
+  - { name: Locations, description: Sites zones and access points. }
+  - { name: Identities, description: People accounts and relationships. }
+  - { name: Authority, description: Explicit scoped authority grants. }
+  - { name: Invitations, description: Host visitor invitations. }
+  - { name: Approvals, description: Governed invitation approval. }
+  - { name: Passes, description: Pass lifecycle and public presentation. }
+  - { name: Credentials, description: Separate opaque QR credentials. }
+  - { name: Scanner Devices, description: Managed device enrollment and health. }
+  - { name: Operator Shifts, description: Device-bound operator shifts. }
+  - { name: Scan Decisions, description: Explainable access evaluation. }
+  - { name: Confirmations, description: Explicit decision confirmation. }
+  - { name: Movements, description: Immutable entry and exit evidence. }
+  - { name: Reconciliation, description: Evidence conflict correction. }
+  - { name: Restrictions, description: Scoped access restrictions. }
+  - { name: Reviews and Overrides, description: Explicit review and override. }
+  - { name: Incidents, description: Operational incident evidence. }
+  - { name: Offline Sync, description: Device-scoped offline operation. }
+  - { name: Notifications, description: Delivery intent and status. }
+  - { name: Configuration, description: Versioned policy configuration. }
+  - { name: Reports and Exports, description: Governed reporting evidence. }
+  - { name: Subscriptions and Entitlements, description: Commercial capability state. }
+  - { name: Audit, description: Immutable correlated audit evidence. }
+  - { name: Files, description: Quarantined authorized file handling. }
+  - { name: Support Sessions, description: Tenant-approved support access. }
+paths:
+  /auth/session:
+    get:
+      tags: [Authentication]
+      operationId: getSessionContext
+      summary: Get current principal, assurance, memberships, and active context
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/step-up:
+    post:
+      tags: [Authentication]
+      operationId: requestStepUp
+      summary: Begin or verify required step-up authentication
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenants:
+    get:
+      tags: [Tenants]
+      operationId: listTenants
+      summary: List Tenants visible to the principal
+      parameters: [ { $ref: '#/components/parameters/PageCursor' } ]
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Tenants]
+      operationId: provisionTenant
+      summary: Provision a Tenant through Platform Console authority
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /tenants/{tenantId}:
+    get:
+      tags: [Tenants]
+      operationId: getTenant
+      summary: Get Tenant
+      parameters: [ { $ref: '#/components/parameters/TenantId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Tenants]
+      operationId: updateTenantLifecycle
+      summary: Update governed Tenant lifecycle or limitation state
+      parameters:
+        - { $ref: '#/components/parameters/TenantId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /organizations:
+    get:
+      tags: [Organizations]
+      operationId: listOrganizations
+      summary: List Organizations
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Organizations]
+      operationId: createOrganization
+      summary: Create Organization
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /organizations/{organizationId}/readiness:
+    get:
+      tags: [Organizations]
+      operationId: getOrganizationReadiness
+      summary: Get Organization Readiness
+      parameters: [ { $ref: '#/components/parameters/OrganizationId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Organizations]
+      operationId: requestOrganizationGoLive
+      summary: Request Organization Go Live
+      parameters:
+        - { $ref: '#/components/parameters/OrganizationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '422': { $ref: '#/components/responses/Error' }
+  /sites:
+    get:
+      tags: [Locations]
+      operationId: listSites
+      summary: List Sites
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/OrganizationContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Locations]
+      operationId: createSite
+      summary: Create Site
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/OrganizationContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /sites/{siteId}/access-points:
+    get:
+      tags: [Locations]
+      operationId: listAccessPoints
+      summary: List Access Points
+      parameters:
+        - { $ref: '#/components/parameters/SiteId' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Locations]
+      operationId: createAccessPoint
+      summary: Create Access Point
+      parameters:
+        - { $ref: '#/components/parameters/SiteId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /identities:
+    get:
+      tags: [Identities]
+      operationId: listIdentities
+      summary: List Identities
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+        - { $ref: '#/components/parameters/Search' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Identities]
+      operationId: createIdentity
+      summary: Create Identity
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /identities/{identityId}/relationships:
+    get:
+      tags: [Identities]
+      operationId: listIdentityRelationships
+      summary: List Identity Relationships
+      parameters:
+        - { $ref: '#/components/parameters/IdentityId' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Identities]
+      operationId: createRelationship
+      summary: Create Relationship
+      parameters:
+        - { $ref: '#/components/parameters/IdentityId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /identities/merge:
+    post:
+      tags: [Identities]
+      operationId: mergeIdentities
+      summary: Merge duplicate Identities through privileged previewed workflow
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /authority-grants:
+    get:
+      tags: [Authority]
+      operationId: listAuthorityGrants
+      summary: List Authority Grants
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Authority]
+      operationId: grantAuthority
+      summary: Grant Authority
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /authority-grants/{authorityGrantId}/revoke:
+    post:
+      tags: [Authority]
+      operationId: revokeAuthority
+      summary: Revoke Authority
+      parameters:
+        - name: authorityGrantId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /invitations:
+    get:
+      tags: [Invitations]
+      operationId: listInvitations
+      summary: List Invitations
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/OrganizationContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Invitations]
+      operationId: createInvitation
+      summary: Create Invitation
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/OrganizationContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationCommand' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /invitations/{invitationId}/submit:
+    post:
+      tags: [Invitations]
+      operationId: submitInvitation
+      summary: Submit Invitation
+      parameters:
+        - { $ref: '#/components/parameters/InvitationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /approvals:
+    get:
+      tags: [Approvals]
+      operationId: listApprovalQueue
+      summary: List Approval Queue
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /approvals/{approvalId}/decisions:
+    post:
+      tags: [Approvals]
+      operationId: decideApproval
+      summary: Decide Approval
+      parameters:
+        - { $ref: '#/components/parameters/ApprovalId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /passes:
+    get:
+      tags: [Passes]
+      operationId: listPasses
+      summary: List Passes
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /passes/{passId}:
+    get:
+      tags: [Passes]
+      operationId: getPass
+      summary: Get Pass
+      parameters: [ { $ref: '#/components/parameters/PassId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+  /passes/{passId}/reschedule:
+    post:
+      tags: [Passes]
+      operationId: reschedulePass
+      summary: Reschedule Pass
+      parameters:
+        - { $ref: '#/components/parameters/PassId' }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /passes/{passId}/revoke:
+    post:
+      tags: [Passes]
+      operationId: revokePass
+      summary: Revoke Pass
+      parameters:
+        - { $ref: '#/components/parameters/PassId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /passes/{passId}/credentials:
+    post:
+      tags: [Credentials]
+      operationId: issueReplacementCredential
+      summary: Issue Replacement Credential
+      parameters:
+        - { $ref: '#/components/parameters/PassId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /public/pass-links/{linkToken}:
+    get:
+      tags: [Passes]
+      operationId: openAccountlessPass
+      summary: Open Accountless Pass
+      security: []
+      parameters:
+        - name: linkToken
+          in: path
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 512 }
+        - { $ref: '#/components/parameters/AcceptLanguage' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /scanner-devices/enrollments:
+    post:
+      tags: [Scanner Devices]
+      operationId: requestDeviceEnrollment
+      summary: Request Device Enrollment
+      security: []
+      parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '202': { $ref: '#/components/responses/Success' }
+        '422': { $ref: '#/components/responses/Error' }
+  /scanner-devices/enrollments/{enrollmentId}/decision:
+    post:
+      tags: [Scanner Devices]
+      operationId: decideDeviceEnrollment
+      summary: Decide Device Enrollment
+      parameters:
+        - name: enrollmentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /scanner-devices/{deviceId}/revoke:
+    post:
+      tags: [Scanner Devices]
+      operationId: revokeScannerDevice
+      summary: Revoke Scanner Device
+      parameters:
+        - { $ref: '#/components/parameters/DeviceId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /operator-shifts:
+    post:
+      tags: [Operator Shifts]
+      operationId: startOperatorShift
+      summary: Start Operator Shift
+      parameters:
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /operator-shifts/{shiftId}/handoff:
+    post:
+      tags: [Operator Shifts]
+      operationId: handoffOperatorShift
+      summary: Handoff Operator Shift
+      parameters:
+        - { $ref: '#/components/parameters/ShiftId' }
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /operator-shifts/{shiftId}/end:
+    post:
+      tags: [Operator Shifts]
+      operationId: endOperatorShift
+      summary: End Operator Shift
+      parameters:
+        - { $ref: '#/components/parameters/ShiftId' }
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /scans/validate:
+    post:
+      tags: [Scan Decisions]
+      operationId: validateScan
+      summary: Record Scan Attempt and return an explainable Access Decision
+      parameters:
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScanValidationCommand' }
+      responses:
+        '200':
+          description: Decision or safe technical error outcome
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionEnvelope' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /scans/{decisionId}/confirmations:
+    post:
+      tags: [Confirmations]
+      operationId: confirmAccessDecision
+      summary: Confirm Entry, Exit, Did Not Enter, or Cancel
+      parameters:
+        - { $ref: '#/components/parameters/DecisionId' }
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmationCommand' }
+      responses:
+        '200':
+          description: Idempotent governed confirmation result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfirmationEnvelope' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /movements:
+    get:
+      tags: [Movements]
+      operationId: listMovements
+      summary: List Movements
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+        - { $ref: '#/components/parameters/DateFrom' }
+        - { $ref: '#/components/parameters/DateTo' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /reconciliation-cases:
+    get:
+      tags: [Reconciliation]
+      operationId: listReconciliationCases
+      summary: List Reconciliation Cases
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /reconciliation-cases/{caseId}/corrections:
+    post:
+      tags: [Reconciliation]
+      operationId: appendReconciliationCorrection
+      summary: Append Reconciliation Correction
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /restrictions:
+    get:
+      tags: [Restrictions]
+      operationId: listRestrictions
+      summary: List Restrictions
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Restrictions]
+      operationId: createRestriction
+      summary: Create Restriction
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /reviews/{reviewId}/outcomes:
+    post:
+      tags: [Reviews and Overrides]
+      operationId: decideReview
+      summary: Decide Review
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /decisions/{decisionId}/overrides:
+    post:
+      tags: [Reviews and Overrides]
+      operationId: overrideDecision
+      summary: Override Decision
+      parameters:
+        - { $ref: '#/components/parameters/DecisionId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /incidents:
+    post:
+      tags: [Incidents]
+      operationId: createIncident
+      summary: Create Incident
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /offline-bundles/current:
+    get:
+      tags: [Offline]
+      operationId: getCurrentOfflineBundle
+      summary: Get Current Offline Bundle
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - name: X-Device-Id
+          in: header
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Current signed and device-scoped offline bundle.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineBundle' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /offline-sync-batches:
+    post:
+      tags: [Offline]
+      operationId: submitOfflineSyncBatch
+      summary: Submit Offline Sync Batch
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/DeviceProof' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineSyncBatch' }
+      responses:
+        '202':
+          description: Ordered batch accepted with immutable receipts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineSyncResult' }
+        '409': { $ref: '#/components/responses/Error' }
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List Notifications
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /notifications/{notificationId}/retry:
+    post:
+      tags: [Notifications]
+      operationId: retryNotification
+      summary: Retry Notification
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '202': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /configuration-versions:
+    get:
+      tags: [Configuration]
+      operationId: listConfigurationVersions
+      summary: List Configuration Versions
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Configuration]
+      operationId: createConfigurationVersion
+      summary: Create Configuration Version
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '422': { $ref: '#/components/responses/Error' }
+  /configuration-versions/{configurationVersionId}/simulate:
+    post:
+      tags: [Configuration]
+      operationId: simulateConfigurationVersion
+      summary: Simulate Configuration Version
+      parameters:
+        - name: configurationVersionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '422': { $ref: '#/components/responses/Error' }
+  /configuration-versions/{configurationVersionId}/publish:
+    post:
+      tags: [Configuration]
+      operationId: publishConfigurationVersion
+      summary: Publish Configuration Version
+      parameters:
+        - name: configurationVersionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /reports/{reportType}:
+    get:
+      tags: [Reports]
+      operationId: getReport
+      summary: Get Report
+      parameters:
+        - name: reportType
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/DateFrom' }
+        - { $ref: '#/components/parameters/DateTo' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /report-exports:
+    post:
+      tags: [Reports]
+      operationId: requestReportExport
+      summary: Request Report Export
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '202': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /subscriptions:
+    get:
+      tags: [Subscriptions]
+      operationId: listSubscriptions
+      summary: List Subscriptions
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /entitlements:
+    get:
+      tags: [Subscriptions]
+      operationId: listEntitlements
+      summary: List Entitlements
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /usage-meters:
+    get:
+      tags: [Subscriptions]
+      operationId: listUsageMeters
+      summary: List Usage Meters
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/DateFrom' }
+        - { $ref: '#/components/parameters/DateTo' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /audit-events:
+    get:
+      tags: [Audit]
+      operationId: listAuditEvents
+      summary: List Audit Events
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+        - { $ref: '#/components/parameters/DateFrom' }
+        - { $ref: '#/components/parameters/DateTo' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+  /file-uploads:
+    post:
+      tags: [Files]
+      operationId: createFileUpload
+      summary: Create File Upload
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '422': { $ref: '#/components/responses/Error' }
+  /files/{fileId}/download:
+    post:
+      tags: [Files]
+      operationId: authorizeFileDownload
+      summary: Authorize File Download
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /support-sessions:
+    get:
+      tags: [Support]
+      operationId: listSupportSessions
+      summary: List Support Sessions
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/PageCursor' }
+      responses:
+        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Support]
+      operationId: createSupportSession
+      summary: Create Support Session
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /support-sessions/{supportSessionId}/end:
+    post:
+      tags: [Support]
+      operationId: endSupportSession
+      summary: End Support Session
+      parameters:
+        - name: supportSessionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://identity.example.com/.well-known/openid-configuration
+      description: Deployment-supplied workforce OIDC issuer; MFA and step-up claims are policy inputs.
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      schema: { type: string, enum: [en, ar] }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string }
+      description: Optimistic concurrency version for governed updates.
+    Search:
+      name: q
+      in: query
+      schema: { type: string, maxLength: 200 }
+    TenantContext:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+      description: Requested tenant context; never accepted as authorization by itself.
+    OrganizationContext:
+      name: X-Organization-Id
+      in: header
+      required: false
+      schema: { $ref: '#/components/schemas/Uuid' }
+      description: Optional requested organization scope, intersected with effective authority.
+    DeviceProof:
+      name: X-Device-Proof
+      in: header
+      required: true
+      schema: { type: string, minLength: 20 }
+      description: Short-lived proof from an enrolled scanner device credential.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    PageCursor:
+      name: cursor
+      in: query
+      schema: { type: string, maxLength: 512 }
+      description: Opaque cursor. Server responses are bounded to at most 100 items per page.
+    DateFrom:
+      name: from
+      in: query
+      schema: { type: string, format: date-time }
+    DateTo:
+      name: to
+      in: query
+      schema: { type: string, format: date-time }
+    DecisionId:
+      name: decisionId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    OrganizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    SiteId:
+      name: siteId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    IdentityId:
+      name: identityId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    PassId:
+      name: passId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    ShiftId:
+      name: shiftId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+  requestBodies:
+    Command:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/GenericCommand' }
+  responses:
+    Success:
+      description: Successful command or query.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Envelope' }
+    PagedSuccess:
+      description: Successful cursor-paged query.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PagedEnvelope' }
+    Error:
+      description: Governed error response with a stable code and correlation identifier.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    GenericCommand:
+      type: object
+      additionalProperties: true
+    InvitationCommand:
+      type: object
+      required: [hostIdentityId, visitor, visitWindow, destination]
+      properties:
+        hostIdentityId: { $ref: '#/components/schemas/Uuid' }
+        visitor: { type: object, additionalProperties: true }
+        visitWindow: { type: object, additionalProperties: true }
+        destination: { type: object, additionalProperties: true }
+        details: { type: object, additionalProperties: true }
+    ScanValidationCommand:
+      type: object
+      required: [presentation, accessPointId, operatorShiftId, clientAttemptId, direction]
+      properties:
+        presentation: { type: string, description: Opaque credential presentation; never logged. }
+        accessPointId: { $ref: '#/components/schemas/Uuid' }
+        operatorShiftId: { $ref: '#/components/schemas/Uuid' }
+        clientAttemptId: { type: string, minLength: 16, maxLength: 128 }
+        direction: { type: string, enum: [entry, exit] }
+        capturedAt: { type: string, format: date-time }
+    ConfirmationCommand:
+      type: object
+      required: [action, clientConfirmationId, accessPointId, operatorShiftId, direction]
+      properties:
+        action:
+          type: string
+          enum: [ENTRY, EXIT, DID_NOT_ENTER, CANCEL]
+        clientConfirmationId: { type: string, minLength: 16, maxLength: 128 }
+        accessPointId: { $ref: '#/components/schemas/Uuid' }
+        operatorShiftId: { $ref: '#/components/schemas/Uuid' }
+        direction: { type: string, enum: [entry, exit] }
+        confirmedAt: { type: string, format: date-time }
+    ConfirmationEnvelope:
+      type: object
+      required: [confirmationId, decisionId, action, result, reasonCode, occupancyCount, correlationId]
+      properties:
+        confirmationId: { $ref: '#/components/schemas/Uuid' }
+        decisionId: { $ref: '#/components/schemas/Uuid' }
+        action: { type: string, enum: [ENTRY, EXIT, DID_NOT_ENTER, CANCEL] }
+        result: { type: string, enum: [MOVEMENT_RECORDED, RELEASED, BLOCKED] }
+        reasonCode: { type: string }
+        movementId: { $ref: '#/components/schemas/Uuid' }
+        occupancyCount: { type: integer, minimum: 0 }
+        correlationId: { type: string }
+    OfflineCredentialProjection:
+      type: object
+      additionalProperties: false
+      required: [lookupDigest, status, directions]
+      properties:
+        lookupDigest:
+          type: string
+          minLength: 43
+          maxLength: 43
+          description: Keyed lookup digest; never a raw credential or presentation.
+        status: { type: string, enum: [active, revoked, expired, fully-used] }
+        directions:
+          type: array
+          items: { type: string, enum: [entry, exit] }
+    OfflineBundle:
+      type: object
+      additionalProperties: false
+      required: [id, tenantId, organizationId, siteId, accessPointId, deviceId, direction, schemaVersion, bundleVersion, policyVersionId, configurationVersionId, riskTier, issuedAt, expiresAt, credentials, reasonTaxonomy, signatureProfileId, encryptionProfileId, contentHash, signature, status]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        tenantId: { $ref: '#/components/schemas/Uuid' }
+        organizationId: { $ref: '#/components/schemas/Uuid' }
+        siteId: { $ref: '#/components/schemas/Uuid' }
+        accessPointId: { $ref: '#/components/schemas/Uuid' }
+        deviceId: { $ref: '#/components/schemas/Uuid' }
+        direction: { type: string, enum: [entry, exit] }
+        schemaVersion: { type: integer, minimum: 1 }
+        bundleVersion: { type: integer, minimum: 1 }
+        policyVersionId: { type: string }
+        configurationVersionId: { type: string }
+        riskTier: { type: string, enum: [low] }
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        credentials:
+          type: array
+          items: { $ref: '#/components/schemas/OfflineCredentialProjection' }
+        reasonTaxonomy:
+          type: array
+          items: { type: string }
+        signatureProfileId: { type: string }
+        encryptionProfileId: { type: string, enum: [android-keystore-aes-256-gcm-v1] }
+        contentHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        signature: { type: string }
+        status: { type: string, enum: [published, revoked, expired] }
+    OfflineSyncEvent:
+      type: object
+      additionalProperties: false
+      required: [localId, idempotencyKey, tenantId, deviceId, bundleId, localSequence, deviceOccurredAt, monotonicMilliseconds, eventType, payloadHash]
+      properties:
+        localId: { type: string }
+        idempotencyKey: { type: string }
+        tenantId: { $ref: '#/components/schemas/Uuid' }
+        deviceId: { $ref: '#/components/schemas/Uuid' }
+        bundleId: { $ref: '#/components/schemas/Uuid' }
+        localSequence: { type: integer, minimum: 1 }
+        deviceOccurredAt: { type: string, format: date-time }
+        monotonicMilliseconds: { type: number, minimum: 0 }
+        eventType: { type: string, enum: [attempt, decision, confirmation, incident] }
+        payloadHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+    OfflineSyncBatch:
+      type: object
+      additionalProperties: false
+      required: [deviceId, events]
+      properties:
+        deviceId: { $ref: '#/components/schemas/Uuid' }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OfflineSyncEvent' }
+    OfflineSyncResult:
+      type: object
+      required: [session, receipts, conflicts]
+      properties:
+        session: { type: object, additionalProperties: true }
+        receipts:
+          type: array
+          items: { type: object, additionalProperties: true }
+        conflicts:
+          type: array
+          items: { type: object, additionalProperties: true }
+    DecisionEnvelope:
+      type: object
+      required: [decisionId, scanAttemptId, outcome, reasonCode, operatorMessageKey, confirmationRequired, expiresAt, correlationId, policyVersionId]
+      properties:
+        decisionId: { $ref: '#/components/schemas/Uuid' }
+        scanAttemptId: { $ref: '#/components/schemas/Uuid' }
+        outcome: { type: string, enum: [ALLOW, DENY, REVIEW, WARNING, ERROR] }
+        reasonCode: { type: string }
+        operatorMessageKey: { type: string }
+        confirmationRequired: { type: boolean }
+        expiresAt: { type: string, format: date-time }
+        correlationId: { type: string }
+        policyVersionId: { type: string }
+    Envelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {}
+        meta:
+          type: object
+          required: [correlationId]
+          properties:
+            correlationId: { type: string }
+    PagedEnvelope:
+      allOf:
+        - { $ref: '#/components/schemas/Envelope' }
+        - type: object
+          properties:
+            page:
+              type: object
+              properties:
+                nextCursor: { type: [string, 'null'] }
+    ErrorEnvelope:
+      type: object
+      required: [error, meta]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+        meta:
+          type: object
+          required: [correlationId]
+          properties:
+            correlationId: { type: string }

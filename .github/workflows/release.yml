@@ -1,0 +1,77 @@
+name: PassOS immutable release
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+      image_digest:
+        description: Signed multi-service release digest
+        required: true
+      module_controls:
+        description: Audited comma-separated module/feature controls
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+  attestations: write
+
+concurrency:
+  group: release-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate:phase17
+      - name: Migration precheck
+        shell: pwsh
+        run: ./tools/deployment/precheck.ps1 -ImageDigest '${{ inputs.image_digest }}'
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: artifacts/sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-qualification
+          path: artifacts/
+
+  promote:
+    needs: qualify
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed digest
+        run: cosign verify '${{ inputs.image_digest }}'
+      - name: Progressive deployment
+        shell: pwsh
+        env:
+          PASSOS_CHANGE_RECORD: ${{ github.run_id }}
+          PASSOS_RELEASE_APPROVERS: ${{ github.actor }}
+          PASSOS_ROLLBACK_APPROVER: ${{ github.actor }}
+          PASSOS_MODULE_CONTROLS: ${{ inputs.module_controls }}
+        run: >
+          ./tools/deployment/promote.ps1 -Environment '${{ inputs.environment }}' -ImageDigest '${{
+          inputs.image_digest }}' -CanaryPercent 10 -Execute
+      - name: Post-deploy smoke
+        shell: pwsh
+        run: ./tools/deployment/smoke.ps1 -Environment '${{ inputs.environment }}'
+      - name: Record provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/*

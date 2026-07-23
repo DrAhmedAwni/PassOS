@@ -1,0 +1,6 @@
+global:
+  environment: local
+api:
+  replicas: 1
+workers:
+  replicas: 1

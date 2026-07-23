@@ -1,0 +1,67 @@
+global:
+  imagePullPolicy: IfNotPresent
+  environment: local
+
+api:
+  image:
+    repository: passos/api
+    tag: dev
+  replicas: 1
+  port: 3000
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+workers:
+  image:
+    repository: passos/workers
+    tag: dev
+  replicas: 1
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+web:
+  user:
+    repository: passos/user-web
+    tag: dev
+  admin:
+    repository: passos/admin-web
+    tag: dev
+  platform:
+    repository: passos/platform-console
+    tag: dev
+
+serviceAccount:
+  create: true
+  name: passos
+
+secrets:
+  existingSecret: passos-runtime
+
+disruptionBudget:
+  enabled: true
+
+resourceQuota:
+  requestsCpu: '8'
+  requestsMemory: 16Gi
+  limitsCpu: '16'
+  limitsMemory: 32Gi
+
+backups:
+  enabled: true
+  verificationSchedule: '17 2 * * *'
+  verifierImage: passos/backup-verifier@sha256:replace-with-qualified-digest
+  postgresql:
+    maxRpoMinutes: 15
+    pitrWindowDays: 7
+    dailyRetentionDays: 35
+    monthEndRetentionMonths: 12
+  objectStorage:
+    versionRetentionDays: 35
+
+network:
+  ingressNamespace: ingress-system

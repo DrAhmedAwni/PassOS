@@ -1,0 +1,17 @@
+checks:
+  - id: readiness
+    method: GET
+    path: /health/readiness
+    interval: 30s
+    expect: { status: 200, maxDurationMs: 2000 }
+  - id: public-invalid-token-fails-safe
+    method: GET
+    path: /v1/public/pass-links/invalid-synthetic-token
+    interval: 5m
+    expect: { status: 404, maxDurationMs: 2000 }
+  - id: unauthorized-scan-denied
+    method: POST
+    path: /v1/scans/validate
+    body: {}
+    interval: 5m
+    expect: { status: 401, maxDurationMs: 2000 }

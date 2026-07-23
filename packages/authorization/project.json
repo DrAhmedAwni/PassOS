@@ -1,0 +1,26 @@
+{
+  "name": "authorization",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/authorization/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "layer:application", "type:service"],
+  "implicitDependencies": ["domain"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p packages/authorization/tsconfig.json" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint packages/authorization --max-warnings=0" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p packages/authorization/tsconfig.json" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run packages/authorization --passWithNoTests" }
+    }
+  }
+}

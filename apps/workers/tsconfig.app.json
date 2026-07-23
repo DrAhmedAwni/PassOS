@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "noEmit": false,
+    "outDir": "../../dist/apps/workers",
+    "sourceMap": true
+  },
+  "exclude": ["src/**/*.spec.ts"]
+}

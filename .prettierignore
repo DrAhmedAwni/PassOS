@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.nx/
+pnpm-lock.yaml
+Docs/
+.agents/
+.claude/
+.opencode/
+.specify/
+specs/
+infra/helm/passos/templates/
+packages/api-contracts/src/generated/
