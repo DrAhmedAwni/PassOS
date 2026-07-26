@@ -86,14 +86,10 @@ jobs:
             dockerfile: infra/containers/Dockerfile.api
           - name: workers
             dockerfile: infra/containers/Dockerfile.workers
-          - name: user-web
-            dockerfile: infra/containers/Dockerfile.user-web
           - name: admin-web
             dockerfile: infra/containers/Dockerfile.admin-web
           - name: platform-console
             dockerfile: infra/containers/Dockerfile.platform-console
-          - name: scanner-build
-            dockerfile: infra/containers/Dockerfile.scanner-build
     steps:
       - uses: actions/checkout@v4
       - name: Build image

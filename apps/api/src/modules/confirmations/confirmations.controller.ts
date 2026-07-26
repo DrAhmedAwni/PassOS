@@ -9,10 +9,13 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import { ConfirmationConflictError } from '@passos/application';
+import { createSuccessEnvelope } from '@passos/api-contracts';
 import type { ConfirmationAction } from '@passos/domain';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { verifyDeviceProof } from '../scanner-devices/device-proof.js';
+import { PostgresScannerDeviceService } from '../../adapters/postgresql/scanner-device.service.js';
+import { PostgresOperatorShiftService } from '../../adapters/postgresql/operator-shift.service.js';
+import { PostgresScanConfirmationService } from '../../adapters/postgresql/scan-confirmation.service.js';
 
 interface ConfirmationBody {
   readonly action: ConfirmationAction;
@@ -25,7 +28,14 @@ interface ConfirmationBody {
 
 @Controller('scans')
 export class ConfirmationsController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresScannerDeviceService)
+    private readonly devices: PostgresScannerDeviceService,
+    @Inject(PostgresOperatorShiftService)
+    private readonly shifts: PostgresOperatorShiftService,
+    @Inject(PostgresScanConfirmationService)
+    private readonly scans: PostgresScanConfirmationService,
+  ) {}
 
   @Post(':decisionId/confirmations')
   async confirm(
@@ -44,35 +54,66 @@ export class ConfirmationsController {
       throw new BadRequestException();
     }
     try {
-      const confirmedAt = body.confirmedAt ?? new Date().toISOString();
+      const receivedAt = new Date().toISOString();
+      const confirmedAt = body.confirmedAt ?? receivedAt;
       const verifiedTenant = requireValue(tenantId, 1, 128);
-      this.application.operatorShifts.assertActiveContext({
+      const verifiedProof = requireValue(deviceProof, 180, 512);
+      const verifiedDeviceId = requireValue(deviceId, 1, 128);
+      const verifiedOperatorId = requireValue(operatorId, 1, 128);
+      const accessPointId = requireValue(body.accessPointId, 1, 128);
+      const operatorShiftId = requireValue(body.operatorShiftId, 1, 128);
+      const device = await verifyDeviceProof(this.devices, {
+        encodedProof: verifiedProof,
         tenantId: verifiedTenant,
-        shiftId: requireValue(body.operatorShiftId, 1, 128),
-        deviceId: requireValue(deviceId, 1, 128),
-        operatorId: requireValue(operatorId, 1, 128),
-        accessPointId: requireValue(body.accessPointId, 1, 128),
+        deviceId: verifiedDeviceId,
+        accessPointId,
         direction: body.direction,
-        now: confirmedAt,
+        now: receivedAt,
       });
-      return await this.application.confirmations.confirm({
+      const shift = await this.shifts.assertActiveContext({
         tenantId: verifiedTenant,
-        decisionId: requireValue(decisionId, 1, 128),
-        action: body.action,
-        clientConfirmationId: verifiedIdempotency,
-        deviceProof: requireValue(deviceProof, 16, 512),
-        accessPointId: requireValue(body.accessPointId, 1, 128),
-        operatorShiftId: requireValue(body.operatorShiftId, 1, 128),
+        shiftId: operatorShiftId,
+        deviceId: verifiedDeviceId,
+        operatorId: verifiedOperatorId,
+        accessPointId,
         direction: body.direction,
-        confirmedAt,
+        now: receivedAt,
+      });
+      return createSuccessEnvelope(
+        await this.scans.confirm(
+          {
+            tenantId: verifiedTenant,
+            organizationId: shift.context.organizationId,
+            siteId: shift.context.siteId,
+            accessPointId,
+            direction: body.direction,
+            deviceId: device.id,
+            operatorId: verifiedOperatorId,
+            operatorShiftId: shift.id,
+          },
+          {
+            decisionId: requireValue(decisionId, 1, 128),
+            action: body.action,
+            clientConfirmationId: verifiedIdempotency,
+            confirmedAt,
+            correlationId,
+          },
+        ),
         correlationId,
-      });
+      );
     } catch (error) {
-      if (error instanceof ConfirmationConflictError) {
-        if (error.code === 'CONFIRMATION_OPPORTUNITY_EXPIRED') {
-          throw new GoneException(error.code);
-        }
-        throw new ConflictException(error.code);
+      if (error instanceof Error && error.message === 'CONFIRMATION_OPPORTUNITY_EXPIRED') {
+        throw new GoneException(error.message);
+      }
+      if (
+        error instanceof Error &&
+        [
+          'CONFIRMATION_OPPORTUNITY_NOT_AVAILABLE',
+          'CONFIRMATION_DIRECTION_MISMATCH',
+          'IDEMPOTENCY_KEY_REUSED',
+        ].includes(error.message)
+      ) {
+        throw new ConflictException(error.message);
       }
       throw error;
     }

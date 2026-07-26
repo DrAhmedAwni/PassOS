@@ -31,6 +31,7 @@ export default defineConfig({
       'tests/**/*.test.ts',
       'packages/**/*.spec.ts',
       'apps/**/*.spec.ts',
+      'apps/**/*.spec.tsx',
     ],
     coverage: {
       provider: 'v8',

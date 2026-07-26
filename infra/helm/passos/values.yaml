@@ -25,9 +25,6 @@ workers:
     targetCPUUtilizationPercentage: 70
 
 web:
-  user:
-    repository: passos/user-web
-    tag: dev
   admin:
     repository: passos/admin-web
     tag: dev
@@ -41,6 +38,19 @@ serviceAccount:
 
 secrets:
   existingSecret: passos-runtime
+  requiredKeys:
+    - PASSOS_DATABASE_URL
+    - PASSOS_OIDC_ISSUER
+    - PASSOS_OIDC_JWKS_URI
+    - PASSOS_OIDC_AUDIENCES
+    - PASSOS_CREDENTIAL_LOOKUP_KEY
+    - PASSOS_DELIVERY_SECRET_KEY
+    - PASSOS_DELIVERY_SECRET_KEY_PROFILE_ID
+    - PASSOS_CORS_ALLOWED_ORIGINS
+    - PASSOS_MOBILE_PUBLIC_BASE_URL
+    - PASSOS_NOTIFICATION_MODE
+    - PASSOS_NOTIFICATION_WEBHOOK_URL
+    - PASSOS_NOTIFICATION_WEBHOOK_TOKEN
 
 disruptionBudget:
   enabled: true

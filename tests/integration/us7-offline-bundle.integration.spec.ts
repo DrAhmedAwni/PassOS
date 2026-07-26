@@ -52,7 +52,7 @@ describe('US7 offline bundle and synchronization', () => {
       ...scope,
       schemaVersion: 1,
       signatureProfileId: 'offline-signing-v1',
-      encryptionProfileId: 'android-keystore-aes-256-gcm-v1',
+      encryptionProfileId: 'platform-keystore-aes-256-gcm-v1',
       status: 'published',
     });
     expect(

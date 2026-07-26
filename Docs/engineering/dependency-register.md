@@ -11,7 +11,7 @@
 | NestJS/Fastify | 11.1.28 / 5.6.2 | API runtime | API | MIT; exposed surface monitored | Adapter boundary supports replacement |
 | React/React DOM | 19.2.8 | Web UI | Web | MIT | Patch after component/E2E review |
 | Vite/plugin-react | 8.1.5 / 6.0.4 | Web build/dev server | Web | MIT | Build-target replacement possible |
-| React Native | 0.86.0 | Android-first scanner | Scanner | MIT | Hardware spike; Flutter remains ADR fallback |
+| Expo SDK / React Native | 55 / 0.83.x | Unified Android/iPhone PassOS Mobile development and production builds | Mobile | MIT | Expo development builds/CNG/EAS; physical-device qualification remains mandatory |
 | Vitest/Jest/RNTL/RN preset | 4.1.10 / 30.4.x / 14.0.1 / 0.86.0 | Unit/component/native test | QA | MIT | Test APIs isolated in projects |
 | Playwright/Detox | 1.61.1 / 20.51.4 | Web/native E2E | QA | Apache-2.0 / MIT | Device/browser matrix reviewed quarterly |
 | Testcontainers | 12.0.4 | Real dependency integration tests | QA/Data | MIT | Docker-based; replaceable test adapter |

@@ -10,36 +10,53 @@ import {
   Query,
 } from '@nestjs/common';
 import type { CorrectionAction } from '@passos/domain';
+import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import {
+  PostgresReconciliationService,
+  type ReconciliationAuthority,
+} from '../../adapters/postgresql/reconciliation.service.js';
 
 @Controller('reconciliation-cases')
 export class ReconciliationController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresReconciliationService)
+    private readonly reconciliation: PostgresReconciliationService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-step-up-at') stepUpAt: string,
     @Query('siteId') siteId: string,
     @Query('cursor') cursor?: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    return this.application.reconciliation.list(authority(tenantId, actorId, sites, stepUpAt), {
-      siteId: required(siteId),
-      ...(cursor === undefined ? {} : { cursor }),
-    });
+    return createSuccessEnvelope(
+      await this.reconciliation.list(
+        authority(tenantId, actorId, permissions, organizationIds, stepUpAt),
+        {
+          siteId: required(siteId),
+          ...(cursor === undefined ? {} : { cursor }),
+        },
+      ),
+      correlationId,
+    );
   }
 
   @Post(':caseId/corrections')
-  correct(
+  async correct(
     @Param('caseId') caseId: string,
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-step-up-at') stepUpAt: string,
     @Headers('idempotency-key') idempotencyKey: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Body()
     body: {
       action: CorrectionAction;
@@ -49,27 +66,41 @@ export class ReconciliationController {
       occurredAt: string;
     },
   ) {
-    return this.application.reconciliation.correct(authority(tenantId, actorId, sites, stepUpAt), {
-      caseId,
-      action: body.action,
-      reasonCode: required(body.reasonCode),
-      rationale: required(body.rationale),
-      previewVersion: body.previewVersion,
-      idempotencyKey: required(idempotencyKey),
-      occurredAt: body.occurredAt,
-      now: new Date().toISOString(),
-    });
+    return createSuccessEnvelope(
+      await this.reconciliation.correct(
+        authority(tenantId, actorId, permissions, organizationIds, stepUpAt),
+        {
+          caseId,
+          action: body.action,
+          reasonCode: required(body.reasonCode),
+          rationale: required(body.rationale),
+          previewVersion: body.previewVersion,
+          idempotencyKey: required(idempotencyKey),
+          occurredAt: body.occurredAt,
+          correlationId,
+        },
+      ),
+      correlationId,
+    );
   }
 }
 
-function authority(tenantId: string, actorId: string, sites: string, stepUpAt: string) {
+function authority(
+  tenantId: string,
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+  stepUpAt: string,
+): ReconciliationAuthority {
   return {
     tenantId: required(tenantId),
     actorId: required(actorId),
-    siteIds: required(sites)
+    permissions: required(permissions)
       .split(',')
       .map((item) => item.trim()),
-    permissions: ['reconciliation:correct'],
+    organizationIds: required(organizationIds)
+      .split(',')
+      .map((item) => item.trim()),
     stepUpAt: required(stepUpAt),
   };
 }

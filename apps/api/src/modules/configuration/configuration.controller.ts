@@ -1,95 +1,120 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post } from '@nestjs/common';
-import type { ConfigurationScope, ConfigurationVersion } from '@passos/domain';
 import { createSuccessEnvelope } from '@passos/api-contracts';
+import type { ConfigurationScope } from '@passos/domain';
 
-import { Us1ApplicationService } from '../us1-application.service.js';
-
-const authority = 'configuration.publish';
+import {
+  PostgresConfigurationService,
+  type ConfigurationAuthority,
+} from '../../adapters/postgresql/configuration.service.js';
 
 @Controller('configuration-versions')
 export class ConfigurationController {
-  constructor(@Inject(Us1ApplicationService) private readonly application: Us1ApplicationService) {}
+  constructor(
+    @Inject(PostgresConfigurationService)
+    private readonly configurations: PostgresConfigurationService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.configurations.list(requireTenant(tenantId)),
+      await this.configurations.list(authority(tenantId, actorId, permissions, organizationIds)),
       correlationId,
     );
   }
 
   @Post()
-  create(
+  async create(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Body()
     body: {
-      readonly scope: ConfigurationScope;
-      readonly schemaId: string;
-      readonly schemaVersion: number;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly expectedParentVersion?: number;
+      scope: ConfigurationScope;
+      schemaId: string;
+      schemaVersion: number;
+      payload: Readonly<Record<string, unknown>>;
+      expectedParentVersion?: number;
     },
-    @Headers('x-actor-id') actorId = 'authenticated-actor',
-    @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.configurations.createDraft({
-        tenantId: requireTenant(tenantId),
-        ...body,
-        expectedParentVersion: body.expectedParentVersion ?? 0,
-        actorId,
-        effectiveAuthority: authority,
-        correlationId,
-      }),
+      await this.configurations.createDraft(
+        authority(tenantId, actorId, permissions, organizationIds),
+        {
+          ...body,
+          expectedParentVersion: body.expectedParentVersion ?? 0,
+          correlationId,
+        },
+      ),
       correlationId,
     );
   }
 
   @Post(':configurationVersionId/simulate')
-  simulate(
+  async simulate(
     @Param('configurationVersionId') id: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.configurations.simulate(id, requireTenant(tenantId)),
+      await this.configurations.simulate(
+        authority(tenantId, actorId, permissions, organizationIds),
+        id,
+      ),
       correlationId,
     );
   }
 
   @Post(':configurationVersionId/publish')
-  publish(
+  async publish(
     @Param('configurationVersionId') id: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
-    @Headers('x-actor-id') actorId = 'authenticated-actor',
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const verifiedTenant = requireTenant(tenantId);
-    const actor = { actorId, effectiveAuthority: authority, correlationId };
-    let version: ConfigurationVersion = this.application.configurations.get(id, verifiedTenant);
-    if (version.status === 'draft') {
-      version = this.application.configurations.validate(id, verifiedTenant, actor);
-    }
-    if (version.validationBlockers.length > 0) throw new Error('CONFIGURATION_BLOCKED');
-    if (version.status === 'validated') {
-      version = this.application.configurations.submitForReview(version, actor);
-    }
-    if (version.status === 'review') {
-      version = this.application.configurations.approve(version, actor);
-    }
     return createSuccessEnvelope(
-      version.status === 'published'
-        ? version
-        : this.application.configurations.publish(version.id, verifiedTenant, actor),
+      await this.configurations.publish(
+        authority(tenantId, actorId, permissions, organizationIds),
+        id,
+        correlationId,
+      ),
       correlationId,
     );
   }
 }
 
-function requireTenant(value?: string): string {
-  if (value === undefined || value.trim().length === 0) throw new Error('TENANT_CONTEXT_REQUIRED');
-  return value;
+function authority(
+  tenantId: string | undefined,
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+): ConfigurationAuthority {
+  if (tenantId === undefined || tenantId.trim().length === 0) {
+    throw new Error('TENANT_CONTEXT_REQUIRED');
+  }
+  return {
+    tenantId: tenantId.trim(),
+    actorId,
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
+  };
+}
+
+function split(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }

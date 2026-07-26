@@ -26,7 +26,7 @@
 
 ## Feature Readiness
 
-- [x] All 69 functional requirements have stable IDs and story/source traceability
+- [x] All 77 functional requirements have stable IDs and story/source traceability
 - [x] All 14 required P1 user journeys have independent tests and acceptance scenarios
 - [x] Feature meets the measurable approved outcomes defined in Success Criteria
 - [x] No product capability, legal conclusion, pricing, cryptographic protocol, framework, database table, endpoint, or infrastructure topology was invented
@@ -40,3 +40,9 @@
   performance/scale, OD-002 availability/recovery, and OD-003 privacy lifecycle.
 - Validation iteration 2 confirmed that all clarification markers are resolved and
   the specification is ready for `/speckit-plan`.
+- On 2026-07-24, the PassOS owner approved one Android/iPhone PassOS Mobile
+  application for users and permission-authorized staff, with web restricted to
+  the Platform Console and client Admin Web.
+- Validation iteration 3 confirmed the amended scope has eight testable FR-MOB
+  requirements, updated acceptance criteria, explicit superseded decisions, and no
+  unresolved clarification marker.

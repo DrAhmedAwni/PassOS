@@ -1,0 +1,67 @@
+name: PassOS Mobile
+
+on:
+  pull_request:
+    paths:
+      - apps/mobile-app/**
+      - tests/e2e-mobile/**
+      - tests/accessibility/mobile/**
+      - tests/localization/mobile/**
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/mobile.yml
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [development, development-simulator, preview, production]
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm mobile:doctor
+      - run: pnpm nx run mobile-app:lint
+      - run: pnpm nx run mobile-app:typecheck
+      - run: pnpm mobile:test -- --runInBand
+      - run: pnpm nx run mobile-app:build
+      - name: Generate Android native project
+        run: pnpm --dir apps/mobile-app exec expo prebuild --clean --platform android --no-install
+
+  eas-build:
+    if: github.event_name == 'workflow_dispatch'
+    needs: qualify
+    runs-on: ubuntu-latest
+    environment: mobile-build
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, ios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Start signed EAS build
+        working-directory: apps/mobile-app
+        run: >
+          pnpm exec eas build --platform "${{ matrix.platform }}" --profile "${{ inputs.profile }}"
+          --non-interactive --wait

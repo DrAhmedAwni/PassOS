@@ -54,11 +54,15 @@ services:
       - '8025:8025'
 
   oidc:
-    image: ghcr.io/navikt/mock-oauth2-server:2.2.1
+    image: quay.io/keycloak/keycloak:26.5.2
     environment:
-      SERVER_PORT: 8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${PASSOS_KEYCLOAK_ADMIN_USERNAME:-passos-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSOS_KEYCLOAK_ADMIN_PASSWORD:-local_admin_change_me}
+    command: ['start-dev', '--import-realm']
     ports:
       - '8080:8080'
+    volumes:
+      - ./infra/local/keycloak:/opt/keycloak/data/import:ro
 
 volumes:
   passos-postgres:

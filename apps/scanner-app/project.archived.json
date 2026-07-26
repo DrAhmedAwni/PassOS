@@ -1,9 +1,9 @@
 {
-  "name": "scanner-app",
+  "name": "scanner-app-migration-reference",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/scanner-app/src",
-  "projectType": "application",
-  "tags": ["scope:scanner", "layer:ui", "type:native"],
+  "projectType": "library",
+  "tags": ["scope:migration-reference", "layer:archive"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",

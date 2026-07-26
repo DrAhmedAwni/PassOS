@@ -13,14 +13,19 @@ import {
 import { createSuccessEnvelope } from '@passos/api-contracts';
 import type { FastifyReply } from 'fastify';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { PublicRoute } from '../../platform/authentication/authentication.decorators.js';
+import { PostgresPassService } from '../../adapters/postgresql/pass.service.js';
 
 @Controller('public/pass-links')
+@PublicRoute()
 export class PublicPassController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresPassService)
+    private readonly passes: PostgresPassService,
+  ) {}
 
   @Get(':linkToken')
-  open(
+  async open(
     @Param('linkToken') linkToken: string,
     @Headers('accept-language') acceptLanguage: string | undefined,
     @Headers('x-forwarded-for') forwardedFor: string | undefined,
@@ -31,7 +36,7 @@ export class PublicPassController {
     noStore(reply);
     try {
       return createSuccessEnvelope(
-        this.application.passes.openPublicPass({
+        await this.passes.openPublicPass({
           linkToken,
           clientKey: `${forwardedFor ?? 'unknown'}:${userAgent?.slice(0, 64) ?? 'unknown'}`,
           locale: localeFrom(acceptLanguage),
@@ -47,7 +52,7 @@ export class PublicPassController {
   }
 
   @Post(':linkToken/acknowledgments')
-  acknowledge(
+  async acknowledge(
     @Param('linkToken') linkToken: string,
     @Headers('accept-language') acceptLanguage: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
@@ -57,7 +62,7 @@ export class PublicPassController {
     noStore(reply);
     try {
       return createSuccessEnvelope(
-        this.application.passes.acknowledge({
+        await this.passes.acknowledge({
           linkToken,
           acknowledgmentVersion: body.acknowledgmentVersion,
           locale: localeFrom(acceptLanguage),

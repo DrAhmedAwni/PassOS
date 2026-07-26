@@ -535,8 +535,8 @@ platform role alone cannot view or mutate organization data.
 - [x] T213 [US14] Implement tenant provisioning, package/entitlement resolution, usage metering/correction, capacity, grace/limitation/suspension, and safe provider degradation use cases in `packages/application/src/commercial/`
 - [x] T214 [US14] Implement purpose-bound support request/approval, explicit authority, step-up, visibility, action enforcement, extension, expiry, revocation, and end use cases in `packages/application/src/support/`
 - [x] T215 [US14] Implement subscription, entitlement, usage, tenant lifecycle, and support-session routes in `apps/api/src/modules/commercial/` and `apps/api/src/modules/support/`
-- [x] T216 [US14] Build Customer Account, tenant, package, entitlement, usage, capacity, limitation, health, release eligibility, and offboarding-foundation screens in `apps/platform-console/src/features/tenants/`
-- [x] T217 [US14] Build support request/approval, named context, visible session banner, allowed actions, countdown, extension, revoke, end, and audit screens in `apps/platform-console/src/features/support/` and shared context banners in `packages/ui-web/src/support-session/`
+- [x] T216 [US14] Build the runtime portfolio analytics dashboard, Customer Account, tenant, package, entitlement, usage, capacity, limitation, provider health, release eligibility, and offboarding screens in `apps/platform-console/src/main.tsx` with typed calls in `apps/platform-console/src/platform/api.ts` and aggregate-only cross-client metrics in `apps/api/src/adapters/postgresql/platform-analytics.service.ts`
+- [x] T217 [US14] Build owner support request/extension/end/audit screens in `apps/platform-console/src/main.tsx`, tenant approval/reject/revoke/history screens and the shared visible session indicator in `apps/admin-web/src/AdminApp.tsx`, and enforce the tenant boundary in `apps/api/src/modules/support/support.controller.ts`
 - [x] T218 [US14] Add entitlement/usage/limitation, support-session, provider-failure, cross-scope denial, expiry, and platform audit telemetry/runbooks in `packages/observability/src/us14-platform.ts` and `docs/runbooks/platform-support.md`
 - [x] T219 [US14] Make all US14 tests pass and record entitlement separation, safe limitation, support authority, tenant isolation, provider resilience, and audit evidence in `specs/001-community-visitor-access/evidence/us14.md`
 
@@ -597,6 +597,108 @@ immutable release evidence.
 
 ---
 
+## Phase 19: Unified Mobile Scope Correction
+
+**Purpose**: Replace the deferred User Mobile and Android-only scanner direction
+with one governed Android/iPhone PassOS Mobile application for users and staff.
+
+- [x] T254 Record the approved Expo unified-mobile scope, superseded User Web/Android-only/bare-React-Native decisions, platform boundaries, acceptance requirements, and toolchain constraints in `specs/001-community-visitor-access/spec.md`, `specs/001-community-visitor-access/plan.md`, and `specs/001-community-visitor-access/research.md`
+- [x] T255 Convert PassOS Mobile to Expo SDK 55 with governed Android/iOS identifiers, app plugins, development builds, Continuous Native Generation, and EAS profiles in `apps/mobile-app/app.json`, `apps/mobile-app/eas.json`, and `apps/mobile-app/package.json`
+- [x] T256 Integrate Expo PassOS Mobile into Nx/pnpm with export, typecheck, lint, Jest Expo, Expo Doctor, prebuild, Android, iOS, Metro, and EAS qualification targets in `apps/mobile-app/project.json`, `package.json`, and `pnpm-workspace.yaml`
+- [x] T257 [P] Add Expo configuration, prebuild, mode-isolation, deep-link, and Android/iPhone contract tests in `tests/architecture/mobile-surface.spec.ts` and `tests/contract/mobile-app.contract.spec.ts`
+- [x] T258 Define Expo development-build, CNG, mobile mode, navigation, session, app/deep-link, platform-security, and minimum local-data boundaries in `apps/mobile-app/src/platform/` and `specs/001-community-visitor-access/architecture.md`
+
+**Checkpoint**: A buildable Android/iPhone application foundation exists and the
+old User Web/Android-only direction is no longer represented as the R1 target.
+
+---
+
+## Phase 20: Mobile Pass and Invitation Experience
+
+**Purpose**: Make PassOS Mobile the complete user and visitor surface.
+
+- [x] T259 [P] [US2] Add mobile invitation activation/guest-session/recovery tests plus Admin Web host invitation/authorization/delivery tests in `apps/mobile-app/src/features/invitations/__tests__/`, `apps/admin-web/`, and `tests/e2e-mobile/us2-invitation.spec.ts`
+- [x] T260 [US2] Implement host/client invitation creation, review, authorization, retry, and blockers in Admin Web, with deep-link activation and bounded guest recovery in PassOS Mobile
+- [x] T261 [P] [US4] Add failing mobile Pass wallet, lifecycle, QR presentation, language, accessibility, and screen-capture safety tests in `apps/mobile-app/src/features/pass-wallet/__tests__/` and `tests/e2e-mobile/us4-pass-wallet.spec.ts`
+- [x] T262 [US4] Implement Pass wallet, lifecycle states, acknowledgments, fullscreen QR, brightness control, app-link recovery, and Arabic/English presentation in `apps/mobile-app/src/features/pass-wallet/`
+- [x] T263 [P] [US9] Add Pass administration tests for Admin Web revoke, reschedule, reissue, delivery status/retry, plus mobile replacement-device activation and safe recovery
+- [x] T264 [US9] Preserve mobile Pass status/replacement-device recovery while moving privileged revoke, reschedule, reissue, and delivery recovery controls to Admin Web
+- [x] T265 [US2] Implement platform-protected mobile session/credential storage and lifecycle clearing with Expo SecureStore and config-plugin-generated Android Keystore/iOS Keychain boundaries in `apps/mobile-app/app.json` and `apps/mobile-app/src/platform/secure-storage/`
+- [x] T266 [US4] Implement push notification, universal/app link, install-resume, signed-out-resume, expiry, revocation, and already-activated routing in `apps/mobile-app/src/platform/linking/` and `apps/mobile-app/src/platform/notifications/`
+
+**Checkpoint**: Users and guest visitors complete invitation and QR Pass journeys
+through Admin Web administration and PassOS Mobile activation/presentation without
+depending on User Web.
+
+---
+
+## Phase 21: Permission-Controlled Staff Mode
+
+**Purpose**: Move existing scanner capabilities into the unified mobile application
+without weakening device/operator authorization.
+
+- [x] T267 [P] [US5] Add failing Pass/Staff mode-isolation, camera permission, scan, decision, disclosure, and automatic-clear tests in `apps/mobile-app/src/features/staff/__tests__/` and `tests/e2e-mobile/us5-staff-scan.spec.ts`
+- [x] T268 [US5] Migrate QR camera capture and ALLOW/DENY/REVIEW/WARNING/ERROR presentation into permission-controlled Staff mode in `apps/mobile-app/src/features/staff/scanning/`
+- [x] T269 [US6] Migrate Entry/Exit confirmation, consequence preview, timeout, idempotent retry, reauthentication, and ready reset into `apps/mobile-app/src/features/staff/confirmation/`
+- [x] T270 [US7] Implement equivalent encrypted offline bundle, evaluation, SQLite queue, synchronization, rollback detection, and fail-closed behavior on Android and iPhone using Expo-compatible modules and config plugins in `apps/mobile-app/src/features/staff/offline/` and `apps/mobile-app/app.json`
+- [x] T271 [US10] Migrate device enrollment, approval, health, update, suspension, loss, and revocation flows into `apps/mobile-app/src/features/staff/enrollment/`
+- [x] T272 [US11] Migrate staff authentication, readiness, shift start/pause/handoff/end, expiry, and unresolved-evidence flows into `apps/mobile-app/src/features/staff/shifts/`
+- [x] T273 [US12] Migrate Warning, Review, escalation, override, and incident flows into `apps/mobile-app/src/features/staff/exceptions/`
+- [x] T274 [US5] Implement role-aware Pass/Staff mode switching that independently revalidates account, permission, Authority, Entitlement, Device, Operator, and Shift context in `apps/mobile-app/src/platform/modes/`
+
+**Checkpoint**: Authorized staff can scan using the same installed application while
+ordinary users cannot discover or invoke staff capabilities.
+
+---
+
+## Phase 22: Unified Mobile Qualification and Legacy Retirement
+
+**Purpose**: Qualify both native platforms and remove User Web from runtime
+dependencies before release evidence resumes.
+
+- [x] T275 [P] Complete Arabic/English, structural RTL/LTR, VoiceOver/TalkBack, text scaling, contrast, reduced motion, non-color status, touch-target, rotation, and safe-area tests in `tests/accessibility/mobile/` and `tests/localization/mobile/`
+- [ ] T276 Execute Expo prebuild/Doctor/export, EAS Android emulator/device builds and iPhone simulator/device builds, record toolchain/signing evidence, and add CI build jobs in `.github/workflows/mobile.yml` and `specs/001-community-visitor-access/evidence/mobile-builds.md`
+- [ ] T277 Execute Detox critical journeys on Android and iPhone plus the expanded physical-device matrix in `tests/e2e-mobile/` and `tests/field/r1-device-matrix.md`
+- [x] T278 Remove User Web from runtime deployment, routing, quickstart, smoke, and release requirements while retaining only governed migration evidence in `package.json`, `infra/helm/passos/`, `specs/001-community-visitor-access/quickstart.md`, and `tests/smoke/production/`
+- [x] T279 Update mobile store distribution, signing/key custody, privacy declarations, support, incident, upgrade, rollback, and minimum-version runbooks in `docs/operations/mobile/` and `docs/user/mobile/`
+- [x] T280 Reconcile FR-MOB-001 through FR-MOB-008 and affected US2/US4/US5–US7/US9–US12 requirements to code, tests, evidence, operations, and ownership in `specs/001-community-visitor-access/traceability.md`
+- [ ] T281 Execute representative Android/iPhone User, Guest Visitor, Staff, and dual-role UAT and record results in `specs/001-community-visitor-access/evidence/uat.md`
+
+---
+
+## Phase 23: Convergence
+
+- [x] T282 CRITICAL Apply verified OIDC session context and global fail-closed authorization to every protected API route, retaining explicitly public routes only, per Constitution VI and FR-AUTH-001–003/FR-AUTHZ-001–003 (contradicts)
+- [x] T283 CRITICAL Replace production runtime in-memory repositories with tenant-scoped PostgreSQL repositories and transactional audit/outbox persistence across configuration, invitation, Pass, scan, confirmation, offline, reconciliation, reporting, commercial, and support modules per Constitution I–II and FR-TEN-001–003/FR-AUD-001–003 (contradicts)
+- [x] T284 CRITICAL Implement the Expo app runtime bootstrap with bounded session restoration, authoritative principal/mode context, Pass loading, API services, loading/error/recovery states, and lifecycle clearing per FR-MOB-002/FR-MOB-003/FR-MOB-005 and US2/US4/US5 (partial)
+- [x] T285 CRITICAL Align notification delivery and Expo custom/universal link parsing with `/public/pass-links/{linkToken}#credential={credentialPresentation}`, then securely activate, persist, refresh, acknowledge, and recover the delivered Pass per FR-MOB-006 and FR-CRED-002 (contradicts)
+- [x] T286 Integrate Staff enrollment, authentication, readiness, shift, scan, confirmation, exception, incident, offline, synchronization, and safe-reset navigation with the protected API in `apps/mobile-app/src/features/staff/` per US5/US6/US7/US10/US11/US12
+- [x] T287 Complete signed offline-bundle verification, device/scope/version/expiry enforcement, SQLCipher installation, durable queue replay, authoritative receipt/conflict handling, and fail-closed recovery in the Expo app per FR-OFF-001–003
+- [x] T288 Integrate revoke, reschedule, reissue, notification status/retry, and lifecycle history in Admin Web, while retaining only Pass status and permitted replacement-device activation in the mobile Pass Wallet, through protected API commands per FR-PASS-003 and US9
+- [x] T289 Wire the governed notification provider adapter and Pass delivery worker into runtime configuration with bounded duplicate-safe retry, status visibility, and provider-failure recovery per FR-NOT-001–003
+- [x] T290 Implement the OpenAPI `/auth/session` and `/auth/step-up` operations with verified account, membership, assurance, tenant, permission, Authority, Entitlement, Device, Operator, assignment, and Shift context per FR-AUTH-001–003 (missing)
+- [x] T291 Require and validate Expo runtime API/link environment configuration in local, preview, and production profiles, with Arabic/English actionable failure states and no placeholder production domain per FR-MOB-001 and the plan runtime decision (partial)
+
+**Checkpoint**: PassOS Mobile is qualified on Android and iPhone, all R1 users and
+staff use it, and web access is restricted to the PassOS owner and client administrators.
+
+---
+
+## Phase 24: Platform Owner Intelligence
+
+- [x] T292 Add provider-independent billing profiles, usage invoices, report schedules, export runs, and daily aggregate metrics in `apps/api/src/migrations/025-platform-business-intelligence.ts`
+- [x] T293 Implement owner-only health, onboarding, security/privacy, finance, schedule, and export operations in `apps/api/src/adapters/postgresql/platform-intelligence.service.ts` and `apps/api/src/modules/analytics/platform-intelligence.controller.ts`
+- [x] T294 Implement daily metric preaggregation and queued/scheduled CSV/JSON export processing in `apps/workers/src/analytics/platform-intelligence.worker.ts`
+- [x] T295 Build bilingual Platform Owner health, onboarding, security/privacy, revenue/billing, and scheduled-report workspaces in `apps/platform-console/src/main.tsx`
+- [x] T296 Add the owner-intelligence routes to `specs/001-community-visitor-access/contracts/openapi.yaml` and regenerate `packages/api-contracts/src/generated/openapi.ts`
+- [x] T297 Extend real PostgreSQL and owner DOM qualification for pricing, invoice calculation, health, onboarding, daily aggregation, export completion, and all new navigation in `tools/qualification/owner-portal-runtime.ts` and `apps/platform-console/src/main.spec.tsx`
+- [x] T298 Record provider independence, privacy boundaries, operations, evidence, and traceability in `Docs/platform/platform-support-guide.md`, `specs/001-community-visitor-access/evidence/us14.md`, and `specs/001-community-visitor-access/traceability.md`
+
+**Checkpoint**: The platform owner can manage and monitor the PassOS business and
+operations without selecting a payment, notification, or report-delivery provider.
+
+---
+
 ## Dependencies and Execution Order
 
 ### Phase Dependencies
@@ -615,7 +717,10 @@ immutable release evidence.
 12. **US12** requires US5 and integrates with US8 for correction/escalation.
 13. **US13** requires US5, US6, US8, and US12 to validate all report evidence classes.
 14. **US14** may begin after Foundation/US1 but completes after reporting/audit integration.
-15. **Phase 17** depends on all selected stories; **Phase 18** depends on Phase 17.
+15. **Phases 19–22** supersede the former User Web/Android-only surface decisions and
+    must complete before Phase 17 qualification is considered current.
+16. **Phase 17** depends on all selected stories and Phases 19–22; **Phase 18**
+    depends on Phase 17.
 
 ### User Story Dependency Graph
 
@@ -719,3 +824,15 @@ T196 Metric definitions: packages/analytics/src/metric-definitions/r1.ts
 - Every task must leave format, lint, typecheck, relevant tests, documentation, and
   traceability clean; unexplained suppressions and unowned TODOs are prohibited.
 - Commit after each task or coherent task group and preserve immutable evidence links.
+
+---
+
+## Phase 25: Convergence
+
+- [x] T299 CRITICAL Replace the wildcard client-administrator grant with explicit least-privilege user, staff, device, activity, reporting, and support permissions, while denying tenant/property configuration and platform operations server-side, per Constitution VI and FR-AUTHZ-001–003 (contradicts)
+- [x] T300 Make tenant provisioning atomically create the initial client administrator, compound/organization, site/building, and gate/access point with audit/outbox evidence in the Platform Owner workflow per US1/AC1 and FR-TEN-001–003/FR-AUD-001–002 (partial)
+- [x] T301 Move initial and subsequent client property/location onboarding to the Platform Owner portal and expose assigned client structure as read-only context in the Client Control Center per US1 and the approved application boundary (contradicts)
+- [x] T302 Rebuild the Client Control Center information architecture so client administrators manage users and staff, decide scoped resident visitor requests, and view properties, passes, scans, subscription state, and support without property creation or general manual Pass issuance per US2/US10/US13/US14 (contradicts)
+- [x] T303 Implement guided tenant-scoped user and staff provisioning with fixed least-privilege roles, organization/site assignment, host eligibility for users, auditable account/identity relationships, and safe duplicate handling per FR-ID-001–003/FR-AUTHZ-001–003/FR-AUD-001–002 (partial)
+- [x] T304 Add privacy-safe client dashboard analytics, read-only property inventory, account/staff/device status, Pass/scan/Movement metrics, and support visibility with tenant isolation per FR-TEN-001–003/FR-REP-001–003/FR-PRIV-001–002 (partial)
+- [x] T305 Complete OpenAPI, migration, English/Arabic, accessibility, authorization-negative, real DOM, PostgreSQL runtime, documentation, evidence, and traceability qualification for the finalized Client Control Center per FR-I18N-001–003/FR-ACC-001–002/FR-OPS-001–003 (partial)

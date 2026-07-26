@@ -1,9 +1,10 @@
-# R1 scanner physical-device qualification matrix
+# R1 Android/iPhone physical-device qualification matrix
 
 **Execution status:** Pending physical devices and named Pilot/QA witnesses. This file is an
 execution protocol, not a fabricated test result.
 
-Record build digest, device make/model/OS, camera, battery health, network profile, operator,
+Execute every row on at least one representative supported Android phone and iPhone. Record
+platform, build ID/digest, device make/model/OS, camera, battery health, network profile, operator,
 witness, location, time, evidence link, result, defect, and retest for every row.
 
 | Condition         | Required exercise                                   | Acceptance                                               |
@@ -22,6 +23,8 @@ witness, location, time, evidence link, result, defect, and retest for every row
 | Sound/haptics     | Disabled and enabled                                | Non-audio cue always available                           |
 | Update            | Approved update, failed update, rollback protection | Signature verified; safe recovery                        |
 | Shift handoff     | Old/new operator and device handoff                 | Old authority ends; new authority revalidated            |
+| Mode isolation    | User-only, Staff-only, and dual-role accounts       | Staff mode hidden unless every context check passes      |
+| Install/link      | Cold install, app link, sign-out/resume             | Governed link resumes safely without token disclosure    |
 
 Offline enablement remains disabled until all offline rows pass and Security plus Pilot Owner sign
 the result.

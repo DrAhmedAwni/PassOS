@@ -24,7 +24,7 @@ encrypted append-oriented sync queue preserving device time and server receipt t
 | Key storage | Non-exportable per-device AES key generated and held by Android Keystore; hardware-backed/StrongBox is preferred and its availability is reported, never silently claimed |
 | Storage | SQLite stores only encrypted bundle/event payloads plus minimum non-sensitive queue metadata; AsyncStorage and plaintext SQLite are prohibited |
 | Scope binding | Exact Tenant, Organization, Site, Access Point, Device, direction, policy version, credential class, and risk tier |
-| Lifetime | Maximum eight hours from issuance, matching OD-002; policy may shorten it and the scanner displays issue, age, and expiry |
+| Lifetime | R1 runtime maximum 15 minutes from issuance; the scanner displays issue, age, and expiry |
 | Revocation ceiling | Offline authority ends at bundle expiry or earlier explicit local revocation/update signal; high-risk, revoked, unknown, or stale cases remain online-only |
 | Clock profile | UTC wall time plus monotonic sequence/evidence; more than two minutes future skew, wall-clock rollback beyond 30 seconds, monotonic regression, or unavailable trusted timing fails closed |
 | Queue | Append-only, encrypted, device/Tenant scoped, monotonically sequenced, checksummed, and durable across restart; acknowledgement advances only a contiguous watermark |

@@ -12,106 +12,133 @@ import {
   Post,
 } from '@nestjs/common';
 import { createSuccessEnvelope } from '@passos/api-contracts';
-import type { ApproverContext } from '@passos/application';
 import type { ApprovalOutcome } from '@passos/domain';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import {
+  PostgresApprovalService,
+  type ApprovalAuthority,
+} from '../../adapters/postgresql/approval.service.js';
+import { CredentialTokenProvider } from '../../adapters/credentials/credential-token.provider.js';
+import { PostgresPassService } from '../../adapters/postgresql/pass.service.js';
 
 @Controller('approvals')
 export class ApprovalsController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresApprovalService)
+    private readonly approvals: PostgresApprovalService,
+    @Inject(PostgresPassService)
+    private readonly passes: PostgresPassService,
+    @Inject(CredentialTokenProvider)
+    private readonly credentialTokens: CredentialTokenProvider,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Headers('x-organization-id') organizationId: string | undefined,
-    @Headers('x-site-ids') siteIds: string | undefined,
-    @Headers('x-actor-id') approverId: string | undefined,
-    @Headers() headers: Readonly<Record<string, string | string[] | undefined>>,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
+    @Headers('x-step-up-at') stepUpAt: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const context = approverContext(tenantId, organizationId, siteIds, approverId, headers);
-    return createSuccessEnvelope(this.application.approvals.queue(context), correlationId);
+    return createSuccessEnvelope(
+      await this.approvals.queue(
+        authority(tenantId, organizationId, actorId, permissions, organizationIds, stepUpAt),
+      ),
+      correlationId,
+    );
   }
 
   @Post(':approvalId/decisions')
-  decide(
+  async decide(
     @Param('approvalId') approvalId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Headers('x-organization-id') organizationId: string | undefined,
-    @Headers('x-site-ids') siteIds: string | undefined,
-    @Headers('x-actor-id') approverId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
+    @Headers('x-step-up-at') stepUpAt: string | undefined,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Headers('if-match') ifMatch: string | undefined,
-    @Headers() headers: Readonly<Record<string, string | string[] | undefined>>,
     @Body() body: { readonly outcome: ApprovalOutcome; readonly reason: string },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     try {
-      const decision = this.application.approvals.decide({
-        context: approverContext(tenantId, organizationId, siteIds, approverId, headers),
+      const verifiedAuthority = authority(
+        tenantId,
+        organizationId,
+        actorId,
+        permissions,
+        organizationIds,
+        stepUpAt,
+      );
+      const key = requireIdempotency(idempotencyKey);
+      const decision = await this.approvals.decide(verifiedAuthority, {
         approvalRequestId: approvalId,
         expectedVersion: parseVersion(ifMatch),
-        idempotencyKey: requireIdempotency(idempotencyKey),
+        idempotencyKey: key,
         outcome: body.outcome,
         reason: body.reason,
         correlationId,
       });
-      if (decision.outcome === 'approve') {
-        this.application.issueAndQueueDelivery({
-          tenantId: decision.tenantId,
-          invitationId: decision.invitationId,
-          idempotencyKey: `${requireIdempotency(idempotencyKey)}:pass`,
-          actorId: decision.approverId,
-          correlationId,
-        });
-      }
-      return createSuccessEnvelope(decision, correlationId);
+      const issued =
+        decision.outcome === 'approve'
+          ? await this.passes.issue(this.credentialTokens, {
+              tenantId: decision.tenantId,
+              invitationId: decision.invitationId,
+              idempotencyKey: `${key}:pass`,
+              actorId: decision.approverId,
+              correlationId,
+            })
+          : undefined;
+      return createSuccessEnvelope(
+        {
+          decision,
+          ...(issued === undefined
+            ? {}
+            : {
+                pass: issued.pass,
+                notificationIntent: issued.notificationIntent,
+                activationMaterial: {
+                  publicLinkToken: issued.publicLinkToken,
+                  credentialPresentation: issued.credentialPresentation,
+                },
+              }),
+        },
+        correlationId,
+      );
     } catch (error) {
       mapApprovalError(error);
     }
   }
 }
 
-function approverContext(
+function authority(
   tenantId: string | undefined,
   organizationId: string | undefined,
-  siteIds: string | undefined,
-  approverId: string | undefined,
-  headers: Readonly<Record<string, string | string[] | undefined>>,
-): ApproverContext {
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+  stepUpAt?: string,
+): ApprovalAuthority {
   return {
     tenantId: required(tenantId, 'TENANT_CONTEXT_REQUIRED'),
-    organizationId: required(organizationId, 'ORGANIZATION_CONTEXT_REQUIRED'),
-    siteIds: required(siteIds, 'SITE_CONTEXT_REQUIRED')
-      .split(',')
-      .map((siteId) => siteId.trim())
-      .filter(Boolean),
-    approverId: required(approverId, 'ACTOR_CONTEXT_REQUIRED'),
-    sessionActive: headerBoolean(headers, 'x-session-active'),
-    permissionGranted: headerBoolean(headers, 'x-approval-permission'),
-    authorityActive: headerBoolean(headers, 'x-authority-active'),
-    entitlementActive: headerBoolean(headers, 'x-entitlement-active'),
-    stepUpSatisfied: headerBoolean(headers, 'x-step-up-satisfied'),
-    ...(headerValue(headers, 'x-step-up-method') === undefined
-      ? {}
-      : { stepUpMethod: headerValue(headers, 'x-step-up-method') }),
+    ...(organizationId === undefined ? {} : { organizationId }),
+    actorId: required(actorId, 'ACTOR_CONTEXT_REQUIRED'),
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
+    ...(stepUpAt === undefined ? {} : { stepUpAt }),
   };
 }
 
-function headerBoolean(
-  headers: Readonly<Record<string, string | string[] | undefined>>,
-  name: string,
-): boolean {
-  return headerValue(headers, name) === 'true';
-}
-
-function headerValue(
-  headers: Readonly<Record<string, string | string[] | undefined>>,
-  name: string,
-): string | undefined {
-  const value = headers[name];
-  return Array.isArray(value) ? value[0] : value;
+function split(value: string | undefined): string[] {
+  return (
+    value
+      ?.split(',')
+      .map((item) => item.trim())
+      .filter(Boolean) ?? []
+  );
 }
 
 function parseVersion(value?: string): number {

@@ -1,20 +1,27 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post } from '@nestjs/common';
-import { assessOrganizationReadiness, type ReadinessInput } from '@passos/application';
+import type { ReadinessInput } from '@passos/application';
 import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us1ApplicationService } from '../us1-application.service.js';
+import { PostgresDirectoryService } from '../../adapters/postgresql/directory.service.js';
+import { PostgresTenancyService } from '../../adapters/postgresql/tenancy.service.js';
 
 @Controller('organizations')
 export class OrganizationsController {
-  constructor(@Inject(Us1ApplicationService) private readonly application: Us1ApplicationService) {}
+  constructor(
+    @Inject(PostgresDirectoryService)
+    private readonly directory: PostgresDirectoryService,
+    @Inject(PostgresTenancyService)
+    private readonly tenancy: PostgresTenancyService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-tenant-id') tenantId?: string,
+    @Headers('x-authorized-organization-ids') organizationIds?: string,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.tenants.listOrganizations(requireTenant(tenantId)),
+      await this.directory.organizations(requireTenant(tenantId), split(organizationIds)),
       correlationId,
     );
   }
@@ -22,6 +29,9 @@ export class OrganizationsController {
   @Post()
   create(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body()
     body: {
       readonly reference: string;
@@ -31,51 +41,96 @@ export class OrganizationsController {
     },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    return createSuccessEnvelope(
-      this.application.tenants.createOrganization({
-        tenantId: requireTenant(tenantId),
-        ...body,
-      }),
-      correlationId,
-    );
+    return this.directory
+      .createOrganization(directoryAuthority(tenantId, actorId, permissions, organizationIds), body)
+      .then((result) => createSuccessEnvelope(result, correlationId));
+  }
+
+  @Post('setup')
+  setup(
+    @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+    @Body()
+    body: {
+      clientReference: string;
+      clientName: string;
+      siteReference: string;
+      siteName: string;
+      gateReference: string;
+      gateName: string;
+      hostName: string;
+      hostEmail: string;
+      timezone: string;
+    },
+  ) {
+    return this.directory
+      .setupClient(directoryAuthority(tenantId, actorId, permissions, organizationIds), body)
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
 
   @Get(':organizationId/readiness')
-  readiness(
+  async readiness(
     @Param('organizationId') organizationId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const verifiedTenant = requireTenant(tenantId);
-    this.application.tenants.getOrganization(organizationId, verifiedTenant);
     return createSuccessEnvelope(
-      assessOrganizationReadiness({
-        tenantId: verifiedTenant,
+      await this.tenancy.getReadiness(
+        directoryAuthority(tenantId, actorId, permissions, organizationIds),
         organizationId,
-        satisfied: [],
-      }),
+      ),
       correlationId,
     );
   }
 
   @Post(':organizationId/readiness')
-  requestGoLive(
+  async requestGoLive(
     @Param('organizationId') organizationId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body() body: Pick<ReadinessInput, 'satisfied'>,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const verifiedTenant = requireTenant(tenantId);
-    this.application.tenants.getOrganization(organizationId, verifiedTenant);
     return createSuccessEnvelope(
-      assessOrganizationReadiness({
-        tenantId: verifiedTenant,
+      await this.tenancy.requestGoLive(
+        directoryAuthority(tenantId, actorId, permissions, organizationIds),
         organizationId,
-        satisfied: body.satisfied,
-      }),
+        body.satisfied,
+      ),
       correlationId,
     );
   }
+}
+
+function split(value?: string): string[] {
+  return (
+    value
+      ?.split(',')
+      .map((item) => item.trim())
+      .filter(Boolean) ?? []
+  );
+}
+
+function directoryAuthority(
+  tenantId: string | undefined,
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+) {
+  return {
+    tenantId: requireTenant(tenantId),
+    actorId,
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
+  };
 }
 
 function requireTenant(value?: string): string {

@@ -1,20 +1,23 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us1ApplicationService } from '../us1-application.service.js';
+import { PostgresDirectoryService } from '../../adapters/postgresql/directory.service.js';
 
 @Controller()
 export class LocationsController {
-  constructor(@Inject(Us1ApplicationService) private readonly application: Us1ApplicationService) {}
+  constructor(
+    @Inject(PostgresDirectoryService)
+    private readonly directory: PostgresDirectoryService,
+  ) {}
 
   @Get('sites')
-  listSites(
+  async listSites(
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Query('organizationId') organizationId: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.locations.listSites(requireTenant(tenantId), organizationId),
+      await this.directory.sites(requireTenant(tenantId), organizationId),
       correlationId,
     );
   }
@@ -22,6 +25,9 @@ export class LocationsController {
   @Post('sites')
   createSite(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body()
     body: {
       readonly organizationId: string;
@@ -31,25 +37,19 @@ export class LocationsController {
     },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const verifiedTenant = requireTenant(tenantId);
-    this.application.tenants.getOrganization(body.organizationId, verifiedTenant);
-    return createSuccessEnvelope(
-      this.application.locations.createSite({
-        tenantId: verifiedTenant,
-        ...body,
-      }),
-      correlationId,
-    );
+    return this.directory
+      .createSite(authority(tenantId, actorId, permissions, organizationIds), body)
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
 
   @Get('sites/:siteId/access-points')
-  listAccessPoints(
+  async listAccessPoints(
     @Param('siteId') siteId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.locations.listAccessPoints(requireTenant(tenantId), siteId),
+      await this.directory.accessPoints(requireTenant(tenantId), siteId),
       correlationId,
     );
   }
@@ -58,6 +58,9 @@ export class LocationsController {
   createAccessPoint(
     @Param('siteId') siteId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body()
     body: {
       readonly reference: string;
@@ -67,15 +70,38 @@ export class LocationsController {
     },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    return createSuccessEnvelope(
-      this.application.locations.createAccessPoint({
-        tenantId: requireTenant(tenantId),
+    return this.directory
+      .createAccessPoint(authority(tenantId, actorId, permissions, organizationIds), {
         siteId,
-        ...body,
-      }),
-      correlationId,
-    );
+        reference: body.reference,
+        name: body.name,
+        directions: body.directions,
+      })
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
+}
+
+function authority(
+  tenantId: string | undefined,
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+) {
+  return {
+    tenantId: requireTenant(tenantId),
+    actorId,
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
+  };
+}
+
+function split(value: string | undefined): string[] {
+  return (
+    value
+      ?.split(',')
+      .map((item) => item.trim())
+      .filter(Boolean) ?? []
+  );
 }
 
 function requireTenant(value?: string): string {

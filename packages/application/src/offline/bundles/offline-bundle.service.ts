@@ -130,7 +130,7 @@ export class OfflineBundleService {
         'OFFLINE_BUNDLE_EXPIRED',
       ],
       signatureProfileId: profile.id,
-      encryptionProfileId: 'android-keystore-aes-256-gcm-v1' as const,
+      encryptionProfileId: 'platform-keystore-aes-256-gcm-v1' as const,
       status: 'published' as const,
     };
     const content = canonical(unsigned);

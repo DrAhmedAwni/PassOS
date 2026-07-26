@@ -1,21 +1,29 @@
 import { Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
-import { Us2ApplicationService } from '../us2-application.service.js';
+
+import { PostgresReportingService } from '../../adapters/postgresql/reporting.service.js';
+
 @Controller()
 export class ReportingController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresReportingService)
+    private readonly reporting: PostgresReportingService,
+  ) {}
+
   @Get('reports/:reportType')
-  report(
-    @Param('reportType') _type: string,
+  async report(
+    @Param('reportType') reportType: string,
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Query('siteId') siteId: string,
     @Query('from') from: string,
     @Query('to') to: string,
     @Query('timezone') timezone = 'UTC',
     @Query('cursor') cursor?: string,
   ) {
-    return this.application.reporting.query(authority(tenantId, actorId, sites, ['reports:view']), {
+    return this.reporting.report(reportAuthority(tenantId, actorId, permissions, organizationIds), {
+      reportType,
       siteIds: [siteId],
       from,
       to,
@@ -23,35 +31,48 @@ export class ReportingController {
       ...(cursor ? { cursor } : {}),
     });
   }
+
   @Post('report-exports')
-  export(
+  async export(
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-step-up-at') stepUpAt: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Query('siteId') siteId: string,
     @Query('from') from: string,
     @Query('to') to: string,
     @Query('timezone') timezone = 'UTC',
+    @Query('reportType') reportType = 'access-operations',
   ) {
-    return this.application.reporting.requestExport(
-      { ...authority(tenantId, actorId, sites, ['reports:export']), stepUpAt },
-      { siteIds: [siteId], from, to, timezone },
-      new Date().toISOString(),
+    return this.reporting.requestExport(
+      {
+        ...reportAuthority(tenantId, actorId, permissions, organizationIds),
+        stepUpAt,
+      },
+      { reportType, siteIds: [siteId], from, to, timezone, correlationId },
     );
   }
 }
-export function authority(
+
+function reportAuthority(
   tenantId: string,
   actorId: string,
-  sites: string,
-  permissions: readonly string[],
+  permissions: string,
+  organizationIds: string,
 ) {
   return {
     tenantId,
     actorId,
-    permissions,
-    siteIds: sites.split(',').map((v) => v.trim()),
-    sensitiveFields: [],
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
   };
+}
+
+function split(value: string): string[] {
+  return value
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
 }

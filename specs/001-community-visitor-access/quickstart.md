@@ -6,7 +6,8 @@ This is the executable developer workflow for the R1 implementation repository.
 
 - Node.js 24 LTS and Corepack-enabled pnpm.
 - Docker Desktop or another Docker-compatible runtime.
-- Android Studio, Android SDK/emulator, and Java toolchain supported by the selected React Native 0.86 patch.
+- Android Studio, Android SDK/emulator, and Java toolchain supported by Expo SDK 55.
+- macOS with Xcode 26.2 or later for local iPhone simulator/device builds; EAS may build iOS remotely.
 - Optional local Kubernetes only for deployment rehearsal; normal development uses Docker Compose dependencies.
 
 Do not install globally pinned build tools when the repository provides them. Use package scripts so CI and local execution share versions.
@@ -25,21 +26,27 @@ pnpm dev
 
 Expected local applications:
 
-- User Web: host, approver, and authenticated visitor-management workflows.
 - Admin Web: tenant/organization configuration, operations, reporting, and audit.
 - Platform Console: subscription and explicitly authorized support workflows.
 - API and workers.
-- Scanner Android app launched separately through the repository scanner script.
+- PassOS Mobile development build for Android or iPhone. It contains Pass Wallet,
+  Invitations, and permission-controlled Staff mode.
 
 The actual ports remain repository configuration, not a security boundary.
 
-## Scanner Development
+## Mobile Development
 
 ```powershell
-pnpm scanner:android
+pnpm mobile:prebuild
+pnpm mobile:android
+# On macOS:
+pnpm mobile:ios
 ```
 
-Use the development enrollment flow to bind an emulator or test device to the seeded tenant/site/access point. Test accounts, enrollment secrets, and credential presentations are synthetic and local-only. Offline scenarios use the scanner debug panel or integration harness to disconnect network, advance the controlled clock, restart the app, and replay synchronization.
+Use an Expo development build, not Expo Go, because PassOS uses generated native
+configuration and SQLCipher. Bind Staff mode to the seeded tenant/site/access
+point through the development enrollment flow. Test accounts, enrollment
+secrets, and credential presentations are synthetic and local-only.
 
 ## Common Checks
 
@@ -51,7 +58,8 @@ pnpm test
 pnpm test:component
 pnpm test:contract
 pnpm test:e2e:web
-pnpm test:e2e:scanner
+pnpm mobile:test
+pnpm mobile:doctor
 pnpm openapi:lint
 pnpm verify:quickstart
 ```
@@ -102,9 +110,9 @@ allowances, verifies exact rows and no identity collision, then executes the
 critical integration/security/resilience path.
 
 1. Open Admin Web and publish the seeded site/access-point policy.
-2. Open User Web as a host and create an accountless visitor invitation.
-3. Approve it with the seeded approver and open the visitor pass link.
-4. Enroll a scanner and start an operator shift.
+2. Open Admin Web as an authorized client host and create an accountless visitor invitation.
+3. Approve it with the seeded approver, then open the app/universal link on an Android or iPhone development build.
+4. Grant an assigned staff member Staff-mode authority, enroll the phone, and start an operator shift.
 5. Scan the opaque QR, inspect ALLOW/DENY/REVIEW/WARNING presentation, and explicitly confirm Entry or Exit.
 6. Inspect Movement, reconciliation, notification, report, and audit evidence.
 7. Re-run with two tenants and intentionally mismatched context to confirm denial.

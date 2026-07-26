@@ -32,6 +32,35 @@ async function main(): Promise<void> {
         [tenant.tenantId, `synthetic-tenant-${scope}`, `Synthetic Tenant ${scope}`],
       );
       await client.query(
+        `INSERT INTO role_definitions
+          (tenant_id,code,name_en,name_ar,permissions,system_role,lifecycle)
+         SELECT $1,code,name_en,name_ar,permissions,system_role,lifecycle
+         FROM system_role_templates
+         WHERE code <> 'owner'
+         ON CONFLICT (tenant_id,code) DO NOTHING`,
+        [tenant.tenantId],
+      );
+      if (scope === 2) {
+        const clientAdministratorId = scopedId(scope, 9);
+        await client.query(
+          `INSERT INTO accounts(id,tenant_id,oidc_subject,lifecycle)
+           VALUES ($1,$2,'client-admin-local','active')
+           ON CONFLICT (tenant_id,oidc_subject)
+           DO UPDATE SET lifecycle='active'`,
+          [clientAdministratorId, tenant.tenantId],
+        );
+        await client.query(
+          `INSERT INTO account_role_assignments
+            (id,tenant_id,account_id,role_code,organization_ids,valid_from,
+             lifecycle,assigned_by,reason,correlation_id)
+           VALUES ($1,$2,$3,'client-admin','{}','2026-01-01T00:00:00Z',
+                   'active','development-seed','Local client administrator',$4)
+           ON CONFLICT (tenant_id,account_id,role_code,valid_from)
+           DO UPDATE SET lifecycle='active'`,
+          [scopedId(scope, 9, 2), tenant.tenantId, clientAdministratorId, scopedId(scope, 9, 3)],
+        );
+      }
+      await client.query(
         `INSERT INTO organizations
           (id,tenant_id,reference,name,timezone,languages,lifecycle,readiness)
          VALUES ($1,$2,$3,$4,'Africa/Cairo',ARRAY['en','ar'],'active','ready')

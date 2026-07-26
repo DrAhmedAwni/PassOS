@@ -1,35 +1,53 @@
 import { Body, Controller, Headers, Inject, Param, Post } from '@nestjs/common';
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { createSuccessEnvelope } from '@passos/api-contracts';
+
+import {
+  PostgresExceptionService,
+  type IncidentInput,
+} from '../../adapters/postgresql/exception.service.js';
 
 @Controller()
 export class ExceptionsController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresExceptionService)
+    private readonly exceptions: PostgresExceptionService,
+  ) {}
 
   @Post('reviews/:reviewId/outcomes')
-  decide(
+  async decide(
     @Param('reviewId') reviewCaseId: string,
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Headers('x-step-up-at') stepUpAt: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Body() body: { action: 'allow-once' | 'deny'; reason: string; approverId?: string },
   ) {
-    return this.application.exceptions.decideReview(
-      authority(tenantId, actorId, sites, stepUpAt, ['reviews:decide']),
-      { reviewCaseId, ...body, now: new Date().toISOString() },
+    return createSuccessEnvelope(
+      await this.exceptions.decideReview(
+        authority(tenantId, actorId, permissions, organizationIds, stepUpAt),
+        { reviewCaseId, ...body, correlationId },
+      ),
+      correlationId,
     );
   }
 
   @Post('incidents')
-  incident(
+  async incident(
     @Headers('x-tenant-id') tenantId: string,
     @Headers('x-actor-id') actorId: string,
-    @Headers('x-authorized-site-ids') sites: string,
-    @Body() body: Parameters<Us2ApplicationService['exceptions']['captureIncident']>[1],
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+    @Body() body: Omit<IncidentInput, 'correlationId'>,
   ) {
-    return this.application.exceptions.captureIncident(
-      authority(tenantId, actorId, sites, undefined, ['incidents:create']),
-      { ...body, now: new Date().toISOString() },
+    return createSuccessEnvelope(
+      await this.exceptions.captureIncident(
+        authority(tenantId, actorId, permissions, organizationIds),
+        { ...body, correlationId },
+      ),
+      correlationId,
     );
   }
 }
@@ -37,15 +55,22 @@ export class ExceptionsController {
 function authority(
   tenantId: string,
   actorId: string,
-  sites: string,
-  stepUpAt: string | undefined,
-  permissions: readonly string[],
+  permissions: string,
+  organizationIds: string,
+  stepUpAt?: string,
 ) {
   return {
     tenantId,
     actorId,
-    siteIds: sites.split(',').map((item) => item.trim()),
-    permissions,
+    permissions: list(permissions),
+    organizationIds: list(organizationIds),
     ...(stepUpAt === undefined ? {} : { stepUpAt }),
   };
+}
+
+function list(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }

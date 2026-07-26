@@ -91,18 +91,25 @@ complexity; the accountless Pass does not depend on search-engine indexing.
   extra server-rendering boundary increases deployment and security complexity.
 - Vanilla browser application: rejected by approved direction and maintainability needs.
 
-## Decision 4 — Scanner Framework
+## Decision 4 — Unified Mobile Framework
 
-**Decision**: React Native 0.86, Android-first, using the New Architecture and Hermes.
-The scanner is a native operational state machine, not a shared web UI. A hardware
-spike MUST validate camera, low-light/outdoor throughput, encrypted storage,
-background synchronization, managed-device controls, accessibility, Arabic/RTL,
-sound, haptics, and battery before Slice 6 is accepted.
+**Decision**: Expo SDK 55 with React Native 0.83, Android and iPhone from Release 1,
+using the New Architecture and Hermes. One PassOS Mobile binary provides a minimum-data Pass mode
+and a permission-controlled Staff mode. The staff scanner remains a native
+operational state machine, not shared web UI. A device spike MUST validate both
+platforms, camera, low-light/outdoor throughput, platform-protected encrypted
+storage, app/deep links, background synchronization, accessibility, Arabic/RTL,
+sound, haptics, and battery before mobile qualification is accepted.
 
-**Rationale**: React Native preserves TypeScript skills and selected domain/client/
-localization/test packages while retaining native camera, key store, haptic, audio,
-and managed-device integration. The current active RN line has removed legacy-
-architecture dependencies.
+**Rationale**: Expo preserves TypeScript and React Native skills while providing a
+governed package compatibility set, app configuration, development builds,
+Continuous Native Generation, EAS Build/Submit/Update, and supported modules for
+camera QR capture, secure storage, SQLite, notifications, deep links, screen
+capture controls, brightness, localization, and haptics. Development builds retain
+custom native capability and avoid treating Expo Go as a production runtime. Expo
+SDK 55 officially maps to React Native 0.83 and React 19.2. Android builds require
+the governed JDK/Android SDK toolchain; iPhone local builds require macOS/Xcode,
+while EAS provides governed remote Android/iOS builds and signing workflows.
 
 **Alternatives considered**:
 
@@ -111,6 +118,12 @@ architecture dependencies.
   device spike fails its approved thresholds.
 - Responsive PWA: rejected because secure device identity, reliable camera control,
   encrypted offline queues, background sync, and managed-device behavior are core.
+- Separate user and scanner binaries: rejected for R1 because the owner selected one
+  application; it remains an option if store policy, device-management, or field
+  qualification demonstrates that separation is required.
+- Bare React Native CLI 0.86: superseded by the owner-approved Expo requirement.
+  Expo SDK 55's official React Native 0.83 compatibility line is used instead of an
+  unsupported Expo/React Native version combination.
 
 ## Decision 5 — Authoritative Storage
 

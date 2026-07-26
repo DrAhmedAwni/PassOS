@@ -6,12 +6,14 @@ import {
   Get,
   Headers,
   Inject,
-  NotFoundException,
   Post,
 } from '@nestjs/common';
+import { createSuccessEnvelope } from '@passos/api-contracts';
 import type { OfflineSyncEvent } from '@passos/domain';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { PostgresOfflineService } from '../../adapters/postgresql/offline.service.js';
+import { PostgresScannerDeviceService } from '../../adapters/postgresql/scanner-device.service.js';
+import { verifyDeviceProof } from '../scanner-devices/device-proof.js';
 
 interface OfflineSyncBody {
   readonly deviceId: string;
@@ -20,38 +22,74 @@ interface OfflineSyncBody {
 
 @Controller()
 export class OfflineController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresOfflineService)
+    private readonly offline: PostgresOfflineService,
+    @Inject(PostgresScannerDeviceService)
+    private readonly devices: PostgresScannerDeviceService,
+  ) {}
 
   @Get('offline-bundles/current')
-  current(
+  async current(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string | undefined,
     @Headers('x-device-id') deviceId: string | undefined,
     @Headers('x-device-proof') deviceProof: string | undefined,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    requireValue(deviceProof, 16, 512);
-    const bundle = this.application.offlineRepository.current(
-      requireValue(tenantId, 1, 128),
-      requireValue(deviceId, 1, 128),
+    const verifiedTenant = requireValue(tenantId, 1, 128);
+    const verifiedDevice = requireValue(deviceId, 1, 128);
+    const bundle = await this.offline.current(
+      verifiedTenant,
+      requireValue(actorId, 1, 128),
+      verifiedDevice,
     );
-    if (bundle === undefined) throw new NotFoundException('OFFLINE_BUNDLE_NOT_AVAILABLE');
-    return bundle;
+    await verifyDeviceProof(this.devices, {
+      encodedProof: requireValue(deviceProof, 16, 2048),
+      tenantId: verifiedTenant,
+      deviceId: verifiedDevice,
+      accessPointId: bundle.accessPointId,
+      direction: bundle.direction,
+      now: new Date().toISOString(),
+    });
+    return createSuccessEnvelope(bundle, correlationId);
   }
 
   @Post('offline-sync-batches')
-  sync(
+  async sync(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string | undefined,
     @Headers('x-device-proof') deviceProof: string | undefined,
     @Headers('idempotency-key') batchId: string | undefined,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Body() body: OfflineSyncBody,
   ) {
-    requireValue(deviceProof, 16, 512);
-    const result = this.application.offlineSync.submit({
-      tenantId: requireValue(tenantId, 1, 128),
-      deviceId: requireValue(body.deviceId, 1, 128),
+    const verifiedTenant = requireValue(tenantId, 1, 128);
+    const verifiedActor = requireValue(actorId, 1, 128);
+    const verifiedDevice = requireValue(body.deviceId, 1, 128);
+    const bundleId = body.events[0]?.bundleId;
+    if (bundleId === undefined) throw new BadRequestException();
+    const context = await this.offline.bundleContext(
+      verifiedTenant,
+      verifiedActor,
+      verifiedDevice,
+      bundleId,
+    );
+    await verifyDeviceProof(this.devices, {
+      encodedProof: requireValue(deviceProof, 16, 2048),
+      tenantId: verifiedTenant,
+      deviceId: verifiedDevice,
+      accessPointId: context.accessPointId,
+      direction: context.direction,
+      now: new Date().toISOString(),
+    });
+    const result = await this.offline.sync({
+      tenantId: verifiedTenant,
+      actorId: verifiedActor,
+      deviceId: verifiedDevice,
       batchId: requireValue(batchId, 16, 128),
       events: body.events,
-      receivedAt: new Date().toISOString(),
-      serverConflicts: new Set(),
+      correlationId,
     });
     if (result.conflicts.length > 0) {
       throw new ConflictException({
@@ -61,7 +99,7 @@ export class OfflineController {
         conflicts: result.conflicts,
       });
     }
-    return result;
+    return createSuccessEnvelope(result, correlationId);
   }
 }
 

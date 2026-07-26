@@ -1,9 +1,9 @@
 {
-  "name": "user-web",
+  "name": "user-web-migration-reference",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/user-web/src",
-  "projectType": "application",
-  "tags": ["scope:user", "layer:ui", "type:web"],
+  "projectType": "library",
+  "tags": ["scope:migration-reference", "layer:archive"],
   "targets": {
     "build": {
       "executor": "nx:run-commands",

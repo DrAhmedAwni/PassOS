@@ -1,9 +1,4 @@
-import type {
-  LogoutPort,
-  OidcClaims,
-  OidcTokenValidatorPort,
-  SessionRevocationPort,
-} from '@passos/application';
+import type { LogoutPort, OidcClaims, OidcTokenValidatorPort } from '@passos/application';
 
 interface TokenPayload {
   readonly aud?: string | readonly string[];
@@ -13,7 +8,7 @@ interface TokenPayload {
 export interface OidcAdapterOptions {
   readonly issuer: URL;
   readonly jwksUri: URL;
-  readonly audience: string;
+  readonly audience: string | string[];
   readonly logoutEndpoint?: URL;
   readonly clockToleranceSeconds?: number;
 }
@@ -63,17 +58,5 @@ export class OidcAdapter implements OidcTokenValidatorPort, LogoutPort {
     const url = new URL(this.options.logoutEndpoint);
     if (idTokenHint !== undefined) url.searchParams.set('id_token_hint', idTokenHint);
     return url;
-  }
-}
-
-export class InMemorySessionRevocation implements SessionRevocationPort {
-  readonly #revoked = new Set<string>();
-
-  revoke(sessionId: string): void {
-    this.#revoked.add(sessionId);
-  }
-
-  isRevoked(sessionId: string): Promise<boolean> {
-    return Promise.resolve(this.#revoked.has(sessionId));
   }
 }

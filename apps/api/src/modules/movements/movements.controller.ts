@@ -1,29 +1,50 @@
 import { BadRequestException, Controller, Get, Headers, Inject, Query } from '@nestjs/common';
 import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { PostgresOperationalReadService } from '../../adapters/postgresql/operational-read.service.js';
 
 @Controller('movements')
 export class MovementsController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresOperationalReadService)
+    private readonly operations: PostgresOperationalReadService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-tenant-permissions') permissions: string | undefined,
+    @Headers('x-authorized-organization-ids') organizationIds: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
     @Query('cursor') cursor?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
   ) {
     const verifiedTenant = tenantId?.trim();
     if (verifiedTenant === undefined || verifiedTenant.length === 0) {
       throw new BadRequestException();
     }
-    const all = this.application.confirmationRepository.movements(verifiedTenant);
-    const start = cursor === undefined ? 0 : Math.max(0, Number.parseInt(cursor, 10));
-    const page = all.slice(start, start + 100);
-    const next = start + page.length < all.length ? String(start + page.length) : undefined;
     return createSuccessEnvelope(
-      { items: page, ...(next === undefined ? {} : { nextCursor: next }) },
+      await this.operations.movements(
+        {
+          tenantId: verifiedTenant,
+          permissions: split(permissions),
+          organizationIds: split(organizationIds),
+        },
+        {
+          ...(cursor === undefined ? {} : { cursor }),
+          ...(from === undefined ? {} : { from }),
+          ...(to === undefined ? {} : { to }),
+        },
+      ),
       correlationId,
     );
   }
+}
+
+function split(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
 }

@@ -2,7 +2,8 @@
 
 Offline scanning is disabled by default and is permitted only for an approved low-risk
 tenant, organization, site, access point, device, direction, operator shift, policy,
-and configuration scope. A bundle is valid for no more than eight hours.
+and configuration scope. The R1 runtime issues a bundle for no more than 15 minutes;
+the database's historical eight-hour ceiling is only a hard upper safety bound.
 
 ## Alert response
 

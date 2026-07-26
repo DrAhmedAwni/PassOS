@@ -18,6 +18,19 @@ import { operatorShiftsMigration } from './012-operator-shifts.js';
 import { restrictionsReviewsIncidentsMigration } from './013-restrictions-reviews-incidents.js';
 import { reportingMigration } from './014-reporting.js';
 import { commercialSupportMigration } from './015-commercial-support.js';
+import { authorizationContextMigration } from './016-authorization-context.js';
+import { tenantRolesMigration } from './017-tenant-roles.js';
+import { passDeliverySecretsMigration } from './018-pass-delivery-secrets.js';
+import { crossPlatformOfflineMigration } from './019-cross-platform-offline.js';
+import { platformRuntimePersistenceMigration } from './020-platform-runtime-persistence.js';
+import { deviceBoundOfflineProjectionsMigration } from './021-device-bound-offline-projections.js';
+import { clientAdministratorRoleMigration } from './022-client-administrator-role.js';
+import { platformOwnerIsolationMigration } from './023-platform-owner-isolation.js';
+import { supportExtensionWorkflowMigration } from './024-support-extension-workflow.js';
+import { platformBusinessIntelligenceMigration } from './025-platform-business-intelligence.js';
+import { clientControlBoundaryMigration } from './026-client-control-boundary.js';
+import { clientOrganizationScopeMigration } from './027-client-organization-scope.js';
+import { clientInvitationApprovalMigration } from './028-client-invitation-approval.js';
 
 const migrations = [
   foundationMigration,
@@ -35,6 +48,19 @@ const migrations = [
   restrictionsReviewsIncidentsMigration,
   reportingMigration,
   commercialSupportMigration,
+  authorizationContextMigration,
+  tenantRolesMigration,
+  passDeliverySecretsMigration,
+  crossPlatformOfflineMigration,
+  platformRuntimePersistenceMigration,
+  deviceBoundOfflineProjectionsMigration,
+  clientAdministratorRoleMigration,
+  platformOwnerIsolationMigration,
+  supportExtensionWorkflowMigration,
+  platformBusinessIntelligenceMigration,
+  clientControlBoundaryMigration,
+  clientOrganizationScopeMigration,
+  clientInvitationApprovalMigration,
 ] as const;
 
 export async function runMigrations(

@@ -6,7 +6,7 @@
 
 **Created**: 2026-07-19
 
-**Status**: Ready for planning
+**Status**: Implementation scope amended 2026-07-24
 
 **Input**: Build PassOS Release 1 as a complete, safe, auditable, multi-tenant
 community visitor-access platform for a paid design-partner pilot.
@@ -30,6 +30,19 @@ white-label safety, risk-controlled offline operation, and auditable governance.
 ### Session 2026-07-19
 
 - Q: How must PassOS distinguish the SaaS Tenant boundary from a community renter persona? → A: Reserve `Tenant` for the SaaS isolation boundary; use `Resident`, `Owner`, or `Property Renter` for the community persona.
+
+### Session 2026-07-24
+
+- Q: Which application surfaces ship in Release 1? → A: The PassOS owner uses the
+  Platform Console, client owners/administrators use Admin Web, and all end users
+  and client staff use one PassOS Mobile application on Android and iPhone.
+- Q: How are user and staff mobile experiences separated? → A: One application
+  exposes permission-controlled Pass and Staff modes. Staff scanning privileges do
+  not follow merely from holding a Pass and require current device, operator,
+  assignment, and shift authorization.
+- Q: Must a temporary visitor create a conventional password account? → A: No.
+  A temporary visitor activates a secure invitation in PassOS Mobile using a
+  bounded guest session; recurring users and staff may use governed accounts.
 
 ## Problem Statement
 
@@ -66,9 +79,9 @@ with approved scope, UAT, operational readiness, and conversion or exit criteria
   configuration, architecture, data, contracts, UX, design system, screens,
   security, reporting, testing, deployment, operations, documentation, and AI
   handoff all require downstream review when R1 decisions change.
-- **Scope**: Paid design-partner compound/community visitor access through responsive
-  User Web, Admin Web, Scanner / Guard App, and Platform Console.
-- **Exclusions**: Full User Mobile and Admin Mobile plus the items in Out of Scope.
+- **Scope**: Paid design-partner compound/community visitor access through PassOS
+  Mobile for Android/iPhone, Admin Web, and the PassOS Platform Console.
+- **Exclusions**: End-user User Web and Admin Mobile plus the items in Out of Scope.
 - **Conflicts or proposed deviations**: No unresolved source contradiction changes
   active scope. Missing numerical and privacy-lifecycle targets are governed by the
   approval gates in OD-001 through OD-003 and MUST NOT be silently invented.
@@ -80,8 +93,9 @@ with approved scope, UAT, operational readiness, and conversion or exit criteria
 - Tenant and organization provisioning, lifecycle, context, and isolation.
 - Site, zone, access-point, direction, unit/household, relationship, role,
   permission, scoped authority, and entitlement configuration needed by R1.
-- Accountless visitor invitation, optional approval, Pass and QR Credential
-  lifecycle, delivery tracking, responsive pass presentation, and recovery.
+- Resident mobile visitor-invitation creation and optional approval, followed by
+  mobile guest or account-linked activation, Pass and QR Credential lifecycle,
+  delivery tracking, native pass presentation, and recovery.
 - Scanner enrollment, device approval/revocation, operator authentication, shift
   control, QR capture, policy evaluation, distinct outcomes, confirmation, and
   field-safe recovery.
@@ -98,18 +112,17 @@ with approved scope, UAT, operational readiness, and conversion or exit criteria
 
 | Surface | R1 responsibility | Boundary |
 |---------|-------------------|----------|
-| Responsive User Web | Accountless visitor pass and authenticated host invitation management | MUST minimize required information and expose no administrative policy internals |
-| Admin Web | Configuration, governance, approvals, operations, reconciliation, reporting, privacy, and audit | Primary administrative workspace; high-risk actions require scoped authority and audit |
-| Scanner / Guard App | Device/operator-controlled gate state machine | MUST NOT become a general administration interface or record Movement without confirmation |
-| PassOS Platform Console | Tenant provisioning, packages, entitlements, support, health, security visibility, and controlled limitation | Support access is tenant-scoped, purpose-bound, time-limited, visible, privileged, and audited |
-| User Mobile | Deferred foundation only | No complete R1 application or active R1 dependency |
+| PassOS Mobile for Android and iPhone | Resident visitor-invitation creation, invitation activation, Pass wallet and QR presentation, plus permission-controlled staff scanning and urgent operations | One distributable application for residents, pass holders, and client staff, with strictly separated resident/Pass and Staff authority; staff mode requires independent device/operator authorization |
+| Client Control Center (Admin Web) | Client administrators provision assigned residents/users and staff, approve staff devices and exact scopes, decide resident visitor requests, view assigned properties read-only, and monitor aggregate access activity, subscription context, and support access | Client administrators cannot create tenants, compounds, sites, buildings, gates, custom roles, or manually issue visitor Passes; an approved visitor request is issued only by the governed server workflow, and all authority is tenant and organization scoped |
+| PassOS Platform Owner Portal | Platform-owner-only client onboarding, tenant/compound/site/gate provisioning, packages, entitlements, global analytics, support, health, security visibility, and controlled limitation | This is a separate owner identity and dashboard boundary; property creation and platform-wide operations never appear in the client portal |
 | Admin Mobile | Deferred or conditional limited foundation | No complete R1 application; promotion requires approved scope change |
+| User Web | Not an R1 end-user surface | Existing implementation may remain temporarily for migration evidence but MUST NOT be required by an R1 user journey |
 
 ## Personas
 
 | Persona | R1 responsibility and outcome |
 |---------|-------------------------------|
-| Platform Super Administrator | Governs tenants, packages, eligibility, limitation, platform audit, and operational health |
+| PassOS Owner | Initial platform owner who governs tenants, packages, platform roles, eligibility, limitation, platform audit, and operational health and may create additional governed platform roles |
 | Platform Support Operator | Performs approved, visible, time-limited support within one tenant scope |
 | Tenant Owner | Owns tenant-level commercial and lifecycle accountability without bypassing organization authority |
 | Organization Owner | Accountable for organization go-live, governance, and high-risk approval |
@@ -118,8 +131,9 @@ with approved scope, UAT, operational readiness, and conversion or exit criteria
 | Site Manager | Operates assigned sites, access points, devices, and local readiness |
 | Access Supervisor | Resolves Review outcomes, incidents, exceptions, and reconciliation within scope |
 | Scanner Operator / Guard | Runs an assigned shift and executes clear gate actions using minimum necessary data |
-| Resident / Owner / Property Renter / Authorized Host | Creates and manages visitor invitations within an active relationship and authority scope |
-| Accountless Visitor | Completes required details and presents a usable, understandable Pass without creating an Account |
+| Resident / Owner / Property Renter / Authorized Host | Uses PassOS Mobile to create visitor invitations within an active relationship and assigned compound/site scope |
+| Mobile Guest Visitor | Activates an invitation, completes required details, and presents a usable Pass through a bounded mobile guest session without creating a conventional password Account |
+| Mobile User | Uses the Pass wallet, invitations, status, activity, and permitted self-service in PassOS Mobile |
 | Privacy / Data Administrator | Controls purpose, masking, retention decisions, exports, and data-subject operations within authority |
 | Billing Administrator | Views subscription, usage, capacity, and billing status without receiving access-policy authority |
 | Auditor | Reviews immutable, scoped evidence without operational mutation rights |
@@ -128,19 +142,21 @@ with approved scope, UAT, operational readiness, and conversion or exit criteria
 
 ### User Story 1 — Configure a Pilot Organization (Priority: P1)
 
-**Persona / goal**: Organization Administrator, Security Administrator, and Site
-Manager configure an organization that is safe to enter UAT and production.
+**Persona / goal**: The PassOS Owner provisions a subscribed client together with
+its initial compound, site/building, gate, and client administrator as one audited
+operation that is safe to continue into UAT.
 
 **Business value**: Establishes the governed foundation on which every visitor and
 gate workflow depends.
 
-**Preconditions and trigger**: A provisioned, entitled tenant exists; authorized
-administrators initiate guided setup.
+**Preconditions and trigger**: The PassOS Owner is authenticated in the separate
+Platform Owner Portal and initiates guided client onboarding.
 
-**Main flow**: Configure organization, site, optional zones, entry/exit access
-points, units/households, host relationships, roles, permissions, authority,
-invitation/pass/QR/access policies, devices, operators, notifications, languages,
-test scenarios, and readiness evidence; review blockers; approve UAT and go-live.
+**Main flow**: Create the tenant/client, initial compound/organization,
+site/building, gate/access point, and client-administrator account atomically; then
+govern packages, policy, readiness, and later owner-controlled property changes.
+The client administrator receives the assigned property inventory read-only and
+can provision users and staff without mutating that inventory.
 
 **Alternates / failure and recovery**: Save a governed draft, compare changes,
 simulate policies, correct validation failures, or roll forward from a prior version.
@@ -168,7 +184,7 @@ UAT-ready status and prove that every missing mandatory control blocks go-live.
 
 ---
 
-### User Story 2 — Create an Accountless Visitor Invitation (Priority: P1)
+### User Story 2 — Create a Visitor Invitation (Priority: P1)
 
 **Persona / goal**: An authorized Host creates a visitor invitation using Who →
 When → Where → Details → Review → Send.
@@ -191,8 +207,10 @@ or authority blockers; retry failed delivery without duplicating the invitation.
 package entitlement, and tenant/organization/site scope are mandatory. Creation,
 changes, submission, and delivery attempts are audited.
 
-**Independent Test**: A representative host completes the basic flow and produces
-one traceable invitation without the visitor creating an Account.
+**Independent Test**: A representative resident completes the PassOS Mobile flow
+on Android or iPhone and produces one traceable invitation, scoped to an assigned
+destination, whose recipient can activate it in PassOS Mobile without creating a
+conventional password Account.
 
 **Acceptance Scenarios**:
 
@@ -247,8 +265,9 @@ and unauthorized-approver cases without exposing unrelated data.
 
 ### User Story 4 — Issue, Deliver, and Present a Pass (Priority: P1)
 
-**Persona / goal**: An Accountless Visitor receives a secure link, completes only
-required information, understands status, and presents the QR Credential.
+**Persona / goal**: A Mobile Guest Visitor receives an app/deep link, activates a
+bounded guest session, completes only required information, understands status, and
+presents the QR Credential in PassOS Mobile.
 
 **Business value**: Enables low-friction visitor arrival while preserving privacy
 and separate Pass/Credential lifecycle control.
@@ -256,21 +275,23 @@ and separate Pass/Credential lifecycle control.
 **Preconditions and trigger**: The invitation is authorized automatically or by an
 approval decision; issuance policy and entitlement are active.
 
-**Main flow**: Create a Pass, issue a separate QR Credential, deliver a secure link,
-collect required data and acknowledgment, show validity/site/gate/instructions, and
-provide a fullscreen high-contrast QR in Arabic or English.
+**Main flow**: Create a Pass, issue a separate QR Credential, deliver a secure
+app/deep link, activate or resume the mobile session, collect required data and
+acknowledgment, show validity/site/gate/instructions, and provide a fullscreen
+high-contrast QR in Arabic or English.
 
 **Alternates / failure and recovery**: Clearly handle pending, not-yet-valid,
 expired, revoked, fully used, invalid, unavailable, and failed-delivery states;
 permit approved print/save, resend, reissue, host contact, or support recovery.
 
-**Access context**: Visitor access is link-bound and minimum-data; host/admin
+**Access context**: Guest visitor access is app-link-bound and minimum-data; host/admin
 management still requires permission, scope, and entitlement. Issuance, credential
 rotation/revocation, presentation, acknowledgments, and delivery are auditable.
 
-**Independent Test**: On representative small/old devices in Arabic and English, an
-accountless visitor opens, completes, understands, and displays a valid Pass without
-assistance, while every unusable state provides controlled recovery.
+**Independent Test**: On representative Android and iPhone devices in Arabic and
+English, a guest visitor installs/opens PassOS Mobile, activates, completes,
+understands, and displays a valid Pass without assistance, while every unusable
+state provides controlled recovery.
 
 **Acceptance Scenarios**:
 
@@ -681,6 +702,34 @@ and exercise visible support access without cross-tenant leakage or hidden persi
   handoff MUST stop further privileged action while preserving in-progress evidence
   and offering controlled reauthentication.
 
+#### Unified Mobile Application
+
+- **FR-MOB-001 [US2, US4, US5–US7, US9–US12]**: PassOS MUST provide one supported
+  mobile application on Android and iPhone for end users and client staff.
+- **FR-MOB-002 [US2, US4, US9]**: Authorized residents/end users MUST be able to
+  create visitor invitations for only their assigned compound/site/gates, activate
+  received invitations, view Pass status, recover onto a permitted replacement
+  device, and present QR Credentials without depending on User Web. Privileged
+  approvals and Pass changes remain server-governed.
+- **FR-MOB-003 [US5–US7, US10–US12]**: Staff capabilities MUST appear only after
+  current permission, scoped authority, entitlement, device approval, assignment,
+  operator authentication, and shift requirements are satisfied.
+- **FR-MOB-004 [US4, US5]**: A person who is both a Pass holder and authorized staff
+  MAY switch between Pass and Staff modes without combining their authorization
+  contexts or exposing visitor data across modes.
+- **FR-MOB-005 [US2, US4]**: A temporary visitor MUST be able to activate a
+  purpose-bound, expiring guest session from an invitation without creating a
+  conventional password Account.
+- **FR-MOB-006 [US2, US4, US9]**: Mobile app links MUST recover safely when the app
+  is absent, newly installed, signed out, expired, revoked, already activated, or
+  opened on a replacement device.
+- **FR-MOB-007 [US2, US4, US5–US7]**: Security-sensitive local mobile data MUST use
+  platform-protected storage, minimum-data caching, explicit lifecycle clearing,
+  and screenshot/screen-capture controls where supported and appropriate.
+- **FR-MOB-008 [US2, US4, US5–US7, US9–US12]**: Critical mobile journeys MUST have
+  equivalent Arabic/English behavior, structural RTL/LTR, accessibility, text
+  scaling, non-color status, and controlled offline/error recovery on both platforms.
+
 #### Authorization, Authority, and Entitlement
 
 - **FR-AUTHZ-001 [US1–US14]**: Every protected action MUST evaluate permission,
@@ -991,7 +1040,7 @@ Additional binding interaction rules:
 - Status uses text and icon/shape in addition to color. Scanner outcomes use sound
   and haptics where supported, but the task remains usable without either.
 - High-risk/destructive changes show impact before confirmation and preserve history.
-- Visitor pages minimize complexity and data collection; scanner pages prioritize
+- Mobile Pass screens minimize complexity and data collection; Staff scanner screens prioritize
   field speed and minimum exposure; administrative pages prioritize context,
   validation, preview, authority, history, and auditability.
 - White-label colors and tokens MUST be validated for QR readability, semantic
@@ -1208,7 +1257,7 @@ The following are excluded or deferred unless formally promoted through change
 control. Foundations MUST NOT be represented as delivered capability.
 
 - General-purpose photo or file management.
-- Native visitor mobile application; complete User Mobile; complete Admin Mobile.
+- End-user or visitor User Web as a Release 1 dependency; complete Admin Mobile.
 - Biometrics or mandatory National ID OCR.
 - Proprietary gate hardware, automated barriers, or turnstiles.
 - NFC, BLE, UWB, or native-wallet credentials.
@@ -1247,11 +1296,11 @@ control. Foundations MUST NOT be represented as delivered capability.
 ### Measurable Outcomes
 
 - **SC-001**: At least 85% of representative Hosts complete a basic visitor
-  invitation without help; common invitations complete in under 60 seconds and
+  invitation in PassOS Mobile without help; common invitations complete in under 60 seconds and
   repeat-visitor invitations in under 30 seconds under the approved usability method.
-- **SC-002**: At least 90% of representative visitors open their Pass without
-  support, understand its status within 5 seconds, and find/display the QR within 3
-  seconds; account creation is not required.
+- **SC-002**: At least 90% of representative visitors activate or open their Pass in
+  PassOS Mobile without support, understand its status within 5 seconds, and
+  find/display the QR within 3 seconds; a conventional password Account is not required.
 - **SC-003**: At least 95% of trained Guards correctly identify ALLOW, DENY, and
   REVIEW, and the R1 validation also proves distinct WARNING and ERROR recognition
   with no technical ERROR interpreted as ALLOW or DENY.
@@ -1268,7 +1317,8 @@ control. Foundations MUST NOT be represented as delivered capability.
   audit evidence with actor, effective authority, time, scope, source, reason,
   correlation, and applicable before/after values.
 - **SC-009**: Arabic users complete every critical R1 task without switching to
-  English; all critical web workflows meet WCAG 2.2 AA acceptance.
+  English; critical web workflows meet WCAG 2.2 AA and critical Android/iPhone
+  workflows meet the approved native accessibility acceptance.
 - **SC-010**: At least 90% of trained Guards identify offline state and bundle
   validity correctly; every enabled offline scenario passes expiry, restart, queue,
   reconnect, conflict, and reconciliation acceptance.
@@ -1296,7 +1346,8 @@ commitment details before production approval.
 | A-003 | PRD assumption | Pilot devices and phone-camera scanning are adequate for measured field conditions | Product / QA / Operations | Sunlight, low-light, weak-network, throughput, battery, glove, rotation, and device tests | UAT | Open validation |
 | A-004 | PRD assumption | Pilot scale remains inside measured R1 capacity | Architecture / QA / Product | Approved load model and benchmark | Release review | Depends on OD-001 |
 | A-005 | Scope assumption | Offline validation is conditional and ships active only where the pilot risk policy approves it | Security / Product / Site Owner | Threat/risk review and offline UAT | Go-live | Open validation |
-| A-006 | Scope assumption | User Mobile and Admin Mobile remain deferred unless separately promoted | Product Owner | Scope/change-control review | Planning | Active |
+| A-006 | Superseded scope assumption | User Mobile remains deferred | Product Owner | Superseded by the approved 2026-07-24 unified mobile decision | Planning | Superseded |
+| A-007 | Approved scope decision | One PassOS Mobile application serves users and permission-authorized staff on Android and iPhone; User Web is not an R1 dependency | PassOS Owner | Android/iPhone acceptance, role-boundary tests, and UAT | Release review | Approved 2026-07-24 |
 | OD-001 | Approved governance decision | Use PRD figures only as provisional pilot benchmarks; define and approve the complete performance/scale set during planning | Product + Architecture + QA + Pilot Owner | Prototype and production-representative benchmark | Implementation freeze | Approved 2026-07-19 |
 | OD-002 | Approved governance decision | Make no contractual SLA in this spec; define, approve, and test measurable availability/recovery objectives during planning | Product + Operations + Security + Architecture + Pilot Owner | Recovery/DR design and exercise | Implementation freeze | Approved 2026-07-19 |
 | OD-003 | Approved governance decision | Minimize collection and prohibit undocumented deletion; Privacy Owner approval is required before production personal-data processing | Privacy Owner + Security + Product | Approved purpose-specific lifecycle policy and applicable review | Before production data | Approved 2026-07-19 |
@@ -1308,7 +1359,10 @@ commitment details before production approval.
 - Current Decision Register, configuration catalog, canonical terminology, UX and
   Design System contracts, Screen Inventory, and approved R1 policy templates.
 - Pilot site/access-point inventory, connectivity measurements, device inventory,
-  language/content approval, field-safety review, and representative test participants.
+  Android/iPhone inventory, language/content approval, field-safety review, and
+  representative test participants.
+- macOS/Xcode/iPhone build and signing capability plus Android SDK/device build and
+  signing capability for native qualification and store distribution.
 - Approved security/privacy risk review including offline policy, QR data minimum,
   authority model, support access, export, incident, and retention decisions.
 - Test data, production-representative load model, UAT environment, training,

@@ -35,10 +35,9 @@ describe('PassOS architecture boundaries', () => {
     const expected = [
       'api',
       'workers',
-      'user-web',
       'admin-web',
       'platform-console',
-      'scanner-app',
+      'mobile-app',
       'domain',
       'application',
       'api-contracts',

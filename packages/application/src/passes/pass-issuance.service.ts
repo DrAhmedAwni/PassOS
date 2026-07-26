@@ -52,6 +52,14 @@ export class InMemoryPassRepository {
     this.#acknowledgments.set(key, frozen);
     return frozen;
   }
+
+  findAcknowledgment(
+    tenantId: string,
+    passId: string,
+    acknowledgmentVersion: string,
+  ): PassAcknowledgment | undefined {
+    return this.#acknowledgments.get(`${tenantId}:${passId}:${acknowledgmentVersion}`);
+  }
 }
 
 export class InMemoryCredentialRepository {
@@ -382,6 +390,8 @@ export class PassIssuanceService {
     readonly siteId: string;
     readonly accessPointId?: string;
     readonly qrUsable: boolean;
+    readonly acknowledgmentVersion: string;
+    readonly acknowledged: boolean;
   } {
     const now = input.now ?? new Date();
     const firstDigest = createHash('sha256').update(input.linkToken).digest('base64url');
@@ -397,6 +407,9 @@ export class PassIssuanceService {
       status === 'active' &&
       activeCredential?.status === 'active' &&
       activeCredential.usageCount < activeCredential.usageLimit;
+    const acknowledgmentVersion = 'visitor-instructions-v1';
+    const acknowledged =
+      this.passes.findAcknowledgment(pass.tenantId, pass.id, acknowledgmentVersion) !== undefined;
     return Object.freeze({
       passId: pass.id,
       reference: `PASS-${pass.id.slice(-6).toUpperCase()}`,
@@ -407,6 +420,8 @@ export class PassIssuanceService {
       siteId: pass.siteId,
       ...(pass.accessPointId === undefined ? {} : { accessPointId: pass.accessPointId }),
       qrUsable,
+      acknowledgmentVersion,
+      acknowledged,
     });
   }
 

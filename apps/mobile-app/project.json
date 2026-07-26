@@ -1,0 +1,64 @@
+{
+  "name": "mobile-app",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/mobile-app/src",
+  "projectType": "application",
+  "tags": ["scope:mobile", "layer:ui", "type:native"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/mobile-app"],
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app export"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app start"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint apps/mobile-app --max-warnings=0"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/mobile-app/tsconfig.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app exec jest --runInBand"
+      }
+    },
+    "android": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app android"
+      }
+    },
+    "ios": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app ios"
+      }
+    },
+    "prebuild": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app prebuild"
+      }
+    },
+    "doctor": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "corepack pnpm --dir apps/mobile-app exec expo-doctor"
+      }
+    }
+  }
+}

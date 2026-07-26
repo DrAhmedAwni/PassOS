@@ -34,7 +34,7 @@ date before changing production configuration.
 | Notification content and provider delivery metadata | Message body 30 days; delivery metadata 90 days; do not place QR secrets or unnecessary personal data in messages |
 | Imports and quarantined uploads | Delete source/quarantine objects 7 days after terminal success/failure unless the user is actively correcting an import; absolute maximum 30 days |
 | Generated exports | Download expires within 24 hours; object is deleted within 48 hours; export event and manifest without exported field values are retained in audit |
-| Offline scanner bundle and local queue | Bundle expires after at most 8 hours. Acknowledged local events are deleted within 24 hours; unacknowledged events remain encrypted for up to 7 days, then quarantine and block further offline use pending support |
+| Offline scanner bundle and local queue | The R1 runtime bundle expires after at most 15 minutes. Acknowledged local events are deleted within 24 hours; unacknowledged events remain encrypted for up to 7 days, then quarantine and block further offline use pending support |
 | Cache, session, and idempotency data | Use the shortest functional TTL; authorization/cache entries ≤15 minutes, ordinary sessions ≤12 hours, privileged sessions ≤1 hour, and idempotency records ≤24 hours. Redis is non-authoritative |
 | Application logs and traces | 30 days searchable plus 60 days restricted archive; redact tokens, QR data, contact details, identifiers, and payload bodies |
 | Database backups and object versions | Follow OD-002, currently up to 35 days for ordinary recovery copies; expired data is not returned to active use and is re-deleted after restore |

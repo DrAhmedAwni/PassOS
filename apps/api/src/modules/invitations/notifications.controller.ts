@@ -1,35 +1,68 @@
-import { Controller, Headers, Inject, Param, Post } from '@nestjs/common';
+import { Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import {
+  PostgresNotificationService,
+  type NotificationAuthority,
+} from '../../adapters/postgresql/notification.service.js';
 
 @Controller('notifications')
 export class NotificationsController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresNotificationService)
+    private readonly notifications: PostgresNotificationService,
+  ) {}
 
-  @Post(':notificationId/retry')
-  retry(
-    @Param('notificationId') notificationId: string,
+  @Get()
+  async list(
     @Headers('x-tenant-id') tenantId: string | undefined,
-    @Headers('idempotency-key') idempotencyKey: string | undefined,
-    @Headers('x-actor-id') actorId = 'authenticated-host',
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Query('passId') passId: string | undefined,
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    if (tenantId === undefined || tenantId.trim().length === 0) {
-      throw new Error('TENANT_CONTEXT_REQUIRED');
-    }
-    if (idempotencyKey === undefined || idempotencyKey.trim().length < 8) {
-      throw new Error('IDEMPOTENCY_KEY_REQUIRED');
-    }
     return createSuccessEnvelope(
-      this.application.invitations.retryDelivery(
-        tenantId,
-        notificationId,
-        idempotencyKey,
-        actorId,
-        correlationId,
-      ),
+      await this.notifications.list(authority(tenantId, actorId, permissions), passId),
       correlationId,
     );
   }
+
+  @Post(':notificationId/retry')
+  async retry(
+    @Param('notificationId') notificationId: string,
+    @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.notifications.retry(authority(tenantId, actorId, permissions), {
+        notificationId,
+        idempotencyKey: required(idempotencyKey, 'IDEMPOTENCY_KEY_REQUIRED'),
+        correlationId,
+      }),
+      correlationId,
+    );
+  }
+}
+
+function authority(
+  tenantId: string | undefined,
+  actorId: string,
+  permissions: string,
+): NotificationAuthority {
+  return {
+    tenantId: required(tenantId, 'TENANT_CONTEXT_REQUIRED'),
+    actorId: required(actorId, 'ACTOR_CONTEXT_REQUIRED'),
+    permissions: permissions
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+  };
+}
+
+function required(value: string | undefined, code: string): string {
+  if (value === undefined || value.trim().length < 8) throw new Error(code);
+  return value.trim();
 }

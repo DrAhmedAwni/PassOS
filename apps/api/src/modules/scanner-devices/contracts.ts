@@ -6,6 +6,17 @@ export const us10DeviceRouteContracts = {
     maximumLifetimeMinutes: 15,
     proofOfPossessionRequired: true,
   },
+  submission: {
+    method: 'POST',
+    path: '/v1/scanner-devices/enrollments/submit',
+    publicWithProofOfPossession: true,
+  },
+  status: {
+    method: 'POST',
+    path: '/v1/scanner-devices/enrollments/status',
+    enrollmentSecretRequired: true,
+    hardwareBindingRequired: true,
+  },
   decision: {
     method: 'POST',
     path: '/v1/scanner-devices/enrollments/{enrollmentId}/decision',

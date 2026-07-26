@@ -2,8 +2,10 @@ import { Controller, Get, Headers, HttpCode, Inject } from '@nestjs/common';
 import { createSuccessEnvelope, negotiateLanguage } from '@passos/api-contracts';
 
 import { HealthService } from '../telemetry/health.service.js';
+import { PublicRoute } from '../authentication/authentication.decorators.js';
 
 @Controller()
+@PublicRoute()
 export class PlatformController {
   constructor(@Inject(HealthService) private readonly health: HealthService) {}
 

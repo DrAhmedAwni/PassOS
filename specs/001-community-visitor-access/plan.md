@@ -1,6 +1,6 @@
 # Implementation Plan: PassOS Release 1 Community Visitor Access
 
-**Branch**: `001-community-visitor-access` | **Date**: 2026-07-19 | **Spec**: [spec.md](spec.md)
+**Branch**: `001-community-visitor-access` | **Date**: 2026-07-24 | **Spec**: [spec.md](spec.md)
 
 **Input**: Approved feature specification at
 `specs/001-community-visitor-access/spec.md`, PassOS Engineering Constitution v1.0.0,
@@ -9,8 +9,8 @@ and the governed phase-document corpus under `Docs/PRD/Pass OS .md Data Base`.
 ## Summary
 
 Build R1 as a production-grade, paid compound/community visitor-access pilot using a
-single governed TypeScript monorepo. Three React web applications and an Android-first
-React Native Scanner consume versioned REST/OpenAPI contracts from a NestJS modular
+single governed TypeScript monorepo. Admin Web, Platform Console, and one unified
+Android/iPhone React Native PassOS Mobile application consume versioned REST/OpenAPI contracts from a NestJS modular
 monolith and worker deployment. PostgreSQL is authoritative; Redis is limited to
 cache, queues, rate limits, idempotency, and temporary reservations; object storage
 is provider-neutral. Core transactions preserve Invitation → Pass → QR Credential →
@@ -25,11 +25,13 @@ migrations, documentation, and operational evidence are included in every slice.
 ## Technical Context
 
 **Language/Version**: Node.js 24 LTS; strict TypeScript pinned to the stable release
-compatible with Nx 23/NestJS 11/React Native 0.86; SQL; YAML/OpenAPI 3.1; JSON Schema
-2020-12; Kotlin/Gradle only for necessary Android-native integration.
+compatible with Nx 23/NestJS 11/Expo SDK 55/React Native 0.83; SQL; YAML/OpenAPI 3.1; JSON Schema
+2020-12; Kotlin/Gradle and Swift/Objective-C++ only for necessary native integration.
 
 **Primary Dependencies**: Nx integrated monorepo, pnpm, React 19.2, Vite, React
-Router, NestJS 11 with Fastify, React Native 0.86 New Architecture/Hermes, TypeORM
+Router, NestJS 11 with Fastify, Expo SDK 55 with React Native 0.83 New
+Architecture/Hermes, Expo development builds, Continuous Native Generation, EAS
+Build/Submit/Update, TypeORM
 behind repository ports, PostgreSQL driver, BullMQ, Redis client, OpenTelemetry,
 OpenAPI generation/validation, JSON Schema validation, accessible component/test
 utilities. All dependencies require purpose, owner, license and security review.
@@ -38,16 +40,27 @@ utilities. All dependencies require purpose, owner, license and security review.
 S3-compatible object storage through an adapter; encrypted Scanner-local SQLite for
 approved offline bundle/queue data only; approved secrets manager.
 
-**Testing**: Vitest, React Testing Library, axe, Playwright, Jest, React Native
-Testing Library, Detox, Testcontainers, OpenAPI compatibility tests, k6, security
+**Testing**: Vitest, React Testing Library, axe, Playwright, Jest/Jest Expo, React
+Native Testing Library, Maestro/Detox development-build tests, Expo Doctor,
+EAS/prebuild validation, Testcontainers, OpenAPI compatibility tests, k6, security
 scanners, penetration testing, field/device tests, backup/restore and deployment drills.
 
-**Target Platform**: Responsive evergreen web browsers; Android-first managed or
-approved Scanner devices; containerized Linux workloads on Kubernetes; isolated
+**Target Platform**: Responsive evergreen administrative web browsers; Expo
+development and production builds for supported Android and iPhone user/staff
+devices; containerized Linux workloads on Kubernetes; isolated
 Local, Development, QA/Test, UAT, Staging, Production, and Disaster Recovery environments.
 
-**Project Type**: Multi-application SaaS platform with web, native mobile Scanner,
+**Project Type**: Multi-application SaaS platform with administrative web, unified native mobile,
 REST API, background workers, shared packages, infrastructure, and documentation.
+
+**Approved Portal Boundary**: The separate PassOS Platform Owner Portal owns client,
+compound/organization, site/building, and gate/access-point provisioning. The Client
+Control Center manages only assigned users, staff, staff devices/scopes, scoped
+visitor approvals, read-only activity/analytics, subscription context, and support
+approvals. Residents create visitor invitations in the unified Android/iPhone
+application; staff use the same application under an independently authorized
+Staff mode. A client approval invokes governed server issuance and does not grant a
+general manual Pass-creation capability.
 
 **Performance Goals**: Preserve approved Phase 7 usability targets. OD-001 adopts
 the PRD P95 Access Decision ≤2 seconds, P99 ≤5 seconds, and filtered-list ≤3 seconds
@@ -94,7 +107,7 @@ lifecycle) are blockers at their stated points and are not waivers.
 R1 uses ports-and-adapters within a modular deployment:
 
 ```text
-User Web / Admin Web / Platform Console / Scanner App
+PassOS Mobile / Admin Web / Platform Console
                          │
                   REST / OpenAPI v1
                          │
@@ -116,10 +129,10 @@ in [architecture.md](architecture.md).
 
 | Container | Responsibility | Trust/data boundary |
 |-----------|----------------|---------------------|
-| User Web | Accountless Pass plus authenticated Host workflows | No direct persistence; minimum visitor data; server authoritative |
-| Admin Web | Configuration, approval, operations, reconciliation, reporting, audit | Privileged; visible context; step-up for high risk |
+| Admin Web | Client invitation creation, configuration, approval, operations, reconciliation, reporting, and audit | Privileged; visible context; step-up for high risk |
 | Platform Console | Tenant/package/support/health/platform audit | Platform privilege does not imply Organization Authority |
-| Scanner App | Native device/operator/shift state machine and conditional offline queue | Device-bound minimum local data; separate Device/Operator auth |
+| PassOS Mobile | Expo Android/iPhone Pass wallet, invitation activation, and permission-controlled staff scanner/operations modes | Expo development builds and generated native projects provide native capability; minimum local data; Pass and Staff authorization contexts remain separate; scanner mode retains independent Device/Operator auth |
+| User Web | Migration-only legacy surface, excluded from R1 runtime journeys | MUST NOT be required for user, visitor, or staff acceptance |
 | API | Synchronous contracts, authorization, transactions, domain orchestration | All Tenant-owned requests require verified Tenant context |
 | Workers | Outbox relay, notifications, import/export/report/file/sync/retention/reconciliation | Idempotent at-least-once jobs with Tenant context |
 | PostgreSQL | Authoritative records, outbox, configuration, audit, reporting views | Row/constraint/index/role controls and encrypted backups |
@@ -160,12 +173,18 @@ domain packages fail CI.
 
 ```text
 apps/
-├── user-web/
 ├── admin-web/
 ├── platform-console/
 ├── api/
 ├── workers/
-└── scanner-app/
+├── mobile-app/
+└── user-web/                 # migration-only; not an R1 runtime dependency
+
+apps/mobile-app/
+├── app.json                  # governed Expo application and plugin configuration
+├── eas.json                  # development, preview, and production build profiles
+├── src/                      # shared user and staff application code
+└── android/ + ios/           # generated locally/by EAS from Expo prebuild; not source of truth
 
 packages/
 ├── domain/                  # canonical dependency-free domain modules

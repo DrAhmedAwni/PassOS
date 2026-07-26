@@ -7,8 +7,13 @@ import {
   PayloadTooLargeException,
   Post,
 } from '@nestjs/common';
+import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { CredentialTokenProvider } from '../../adapters/credentials/credential-token.provider.js';
+import { verifyDeviceProof } from '../scanner-devices/device-proof.js';
+import { PostgresScannerDeviceService } from '../../adapters/postgresql/scanner-device.service.js';
+import { PostgresOperatorShiftService } from '../../adapters/postgresql/operator-shift.service.js';
+import { PostgresScanConfirmationService } from '../../adapters/postgresql/scan-confirmation.service.js';
 
 const maximumRequestBytes = 2_048;
 export const scanValidationTimeoutMs = 5_000;
@@ -24,7 +29,16 @@ interface ScanValidationBody {
 
 @Controller('scans')
 export class ScanningController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(CredentialTokenProvider)
+    private readonly credentialTokens: CredentialTokenProvider,
+    @Inject(PostgresScannerDeviceService)
+    private readonly devices: PostgresScannerDeviceService,
+    @Inject(PostgresOperatorShiftService)
+    private readonly shifts: PostgresOperatorShiftService,
+    @Inject(PostgresScanConfirmationService)
+    private readonly scans: PostgresScanConfirmationService,
+  ) {}
 
   @Post('validate')
   async validate(
@@ -38,34 +52,58 @@ export class ScanningController {
   ) {
     enforceRequestLimit(body);
     const verifiedTenant = requireValue(tenantId, 1, 128);
-    const verifiedProof = requireValue(deviceProof, 16, 512);
+    const verifiedProof = requireValue(deviceProof, 180, 512);
     const verifiedIdempotency = requireValue(idempotencyKey, 16, 128);
     if (verifiedIdempotency !== body.clientAttemptId) throw new BadRequestException();
     if (body.direction !== 'entry' && body.direction !== 'exit') {
       throw new BadRequestException();
     }
 
-    const capturedAt = body.capturedAt ?? new Date().toISOString();
-    this.application.operatorShifts.assertActiveContext({
+    const receivedAt = new Date().toISOString();
+    const capturedAt = body.capturedAt ?? receivedAt;
+    const verifiedDeviceId = requireValue(deviceId, 1, 128);
+    const verifiedOperatorId = requireValue(operatorId, 1, 128);
+    const accessPointId = requireValue(body.accessPointId, 1, 128);
+    const operatorShiftId = requireValue(body.operatorShiftId, 1, 128);
+    const device = await verifyDeviceProof(this.devices, {
+      encodedProof: verifiedProof,
       tenantId: verifiedTenant,
-      shiftId: requireValue(body.operatorShiftId, 1, 128),
-      deviceId: requireValue(deviceId, 1, 128),
-      operatorId: requireValue(operatorId, 1, 128),
-      accessPointId: requireValue(body.accessPointId, 1, 128),
+      deviceId: verifiedDeviceId,
+      accessPointId,
       direction: body.direction,
-      now: capturedAt,
+      now: receivedAt,
     });
-    return this.application.scanning.validate({
+    const shift = await this.shifts.assertActiveContext({
       tenantId: verifiedTenant,
-      presentation: requireValue(body.presentation, 1, 512),
-      accessPointId: requireValue(body.accessPointId, 1, 128),
-      operatorShiftId: requireValue(body.operatorShiftId, 1, 128),
-      clientAttemptId: verifiedIdempotency,
-      deviceProof: verifiedProof,
+      shiftId: operatorShiftId,
+      deviceId: verifiedDeviceId,
+      operatorId: verifiedOperatorId,
+      accessPointId,
       direction: body.direction,
-      capturedAt,
+      now: receivedAt,
+    });
+    return createSuccessEnvelope(
+      await this.scans.validate(
+        this.credentialTokens,
+        {
+          tenantId: verifiedTenant,
+          organizationId: shift.context.organizationId,
+          siteId: shift.context.siteId,
+          accessPointId,
+          direction: body.direction,
+          deviceId: device.id,
+          operatorId: verifiedOperatorId,
+          operatorShiftId: shift.id,
+        },
+        {
+          presentation: requireValue(body.presentation, 1, 512),
+          clientAttemptId: verifiedIdempotency,
+          capturedAt,
+          correlationId,
+        },
+      ),
       correlationId,
-    });
+    );
   }
 }
 

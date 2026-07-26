@@ -131,6 +131,29 @@ export class DeviceEnrollmentService {
     });
   }
 
+  status(input: { readonly code: string; readonly hardwareId: string }): {
+    readonly enrollmentId: string;
+    readonly status: DeviceEnrollment['status'];
+    readonly device?: ScannerDevice;
+  } {
+    const enrollment = this.repository.findByCodeDigest(digest(input.code));
+    if (
+      enrollment === undefined ||
+      enrollment.requestedHardwareDigest !== digest(input.hardwareId)
+    ) {
+      throw new Error('DEVICE_ENROLLMENT_NOT_AVAILABLE');
+    }
+    const device =
+      enrollment.status === 'approved' && enrollment.deviceId !== undefined
+        ? this.repository.device(enrollment.tenantId, enrollment.deviceId)
+        : undefined;
+    return Object.freeze({
+      enrollmentId: enrollment.id,
+      status: enrollment.status,
+      ...(device === undefined ? {} : { device }),
+    });
+  }
+
   decide(
     authority: DeviceAdminAuthority,
     input: {
@@ -215,9 +238,17 @@ export class DeviceEnrollmentService {
     ) {
       throw new Error('DEVICE_SCOPE_DENIED');
     }
-    if (Math.abs(Date.parse(input.now) - Date.parse(input.timestamp)) > 2 * 60_000) {
+    const receivedAt = Date.parse(input.now);
+    const signedAt = Date.parse(input.timestamp);
+    if (
+      !Number.isFinite(receivedAt) ||
+      !Number.isFinite(signedAt) ||
+      Math.abs(receivedAt - signedAt) > 2 * 60_000
+    ) {
       throw new Error('DEVICE_PROOF_STALE');
     }
+    // Consume before verification so the same signed challenge cannot be used
+    // as a repeated signature-probing oracle.
     this.repository.consumeNonce(input.tenantId, input.deviceId, input.nonce);
     const statement = proofStatement(input);
     if (!verifyProof(device.publicKeyPem, statement, input.signature)) {
@@ -308,10 +339,17 @@ export class DeviceEnrollmentService {
   }
 
   private authorizeAdmin(authority: DeviceAdminAuthority, siteId?: string): void {
-    if (!authority.permissions.includes('scanner-devices:manage')) {
+    if (
+      !authority.permissions.includes('*') &&
+      !authority.permissions.includes('scanner-devices:manage')
+    ) {
       throw new Error('DEVICE_ADMIN_AUTHORITY_REQUIRED');
     }
-    if (siteId !== undefined && !authority.siteIds.includes(siteId)) {
+    if (
+      siteId !== undefined &&
+      !authority.siteIds.includes('*') &&
+      !authority.siteIds.includes(siteId)
+    ) {
       throw new Error('DEVICE_ADMIN_SITE_SCOPE_DENIED');
     }
     if (Date.now() - Date.parse(authority.stepUpAt) > 10 * 60_000) {

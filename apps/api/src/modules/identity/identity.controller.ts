@@ -1,20 +1,23 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { createSuccessEnvelope } from '@passos/api-contracts';
 
-import { Us2ApplicationService } from '../us2-application.service.js';
+import { PostgresDirectoryService } from '../../adapters/postgresql/directory.service.js';
 
 @Controller('identities')
 export class IdentityController {
-  constructor(@Inject(Us2ApplicationService) private readonly application: Us2ApplicationService) {}
+  constructor(
+    @Inject(PostgresDirectoryService)
+    private readonly directory: PostgresDirectoryService,
+  ) {}
 
   @Get()
-  search(
+  async search(
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Query('search') search = '',
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     return createSuccessEnvelope(
-      this.application.identities.search(requireTenant(tenantId), search),
+      await this.directory.identities(requireTenant(tenantId), search),
       correlationId,
     );
   }
@@ -22,6 +25,9 @@ export class IdentityController {
   @Post()
   captureAccountless(
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body()
     body: {
       readonly displayName: string;
@@ -30,15 +36,9 @@ export class IdentityController {
     },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    return createSuccessEnvelope(
-      this.application.identities.captureAccountless({
-        tenantId: requireTenant(tenantId),
-        displayName: body.displayName,
-        contact: body.contact,
-        purpose: body.purpose ?? 'visitor-invitation',
-      }),
-      correlationId,
-    );
+    return this.directory
+      .captureIdentity(authority(tenantId, actorId, permissions, organizationIds), body)
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
 
   @Get(':identityId/relationships')
@@ -48,17 +48,18 @@ export class IdentityController {
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
     const verifiedTenant = requireTenant(tenantId);
-    this.application.identities.get(verifiedTenant, identityId);
-    return createSuccessEnvelope(
-      this.application.relationships.list(verifiedTenant, identityId),
-      correlationId,
-    );
+    return this.directory
+      .relationships(verifiedTenant, identityId)
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
 
   @Post(':identityId/relationships')
   createRelationship(
     @Param('identityId') identityId: string,
     @Headers('x-tenant-id') tenantId: string | undefined,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-permissions') permissions: string,
+    @Headers('x-authorized-organization-ids') organizationIds: string,
     @Body()
     body: {
       readonly organizationId: string;
@@ -73,23 +74,43 @@ export class IdentityController {
     },
     @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    const verifiedTenant = requireTenant(tenantId);
-    this.application.identities.get(verifiedTenant, identityId);
-    const relationship = this.application.relationships.createHostRelationship({
-      tenantId: verifiedTenant,
-      organizationId: body.organizationId,
-      identityId,
-      siteIds: body.siteIds,
-      ...(body.unitId === undefined ? {} : { unitId: body.unitId }),
-      validFrom: body.validFrom,
-      ...(body.validUntil === undefined ? {} : { validUntil: body.validUntil }),
-      permissionGranted: body.permissionGranted ?? true,
-      entitlementActive: body.entitlementActive ?? true,
-      unrestricted: body.unrestricted ?? true,
-    });
-    this.application.allowances.configure(verifiedTenant, identityId, body.invitationLimit ?? 10);
-    return createSuccessEnvelope(relationship, correlationId);
+    return this.directory
+      .createHostRelationship(
+        authority(tenantId, actorId, permissions, organizationIds),
+        identityId,
+        {
+          organizationId: body.organizationId,
+          siteIds: body.siteIds,
+          validFrom: body.validFrom,
+          ...(body.validUntil === undefined ? {} : { validUntil: body.validUntil }),
+          invitationLimit: body.invitationLimit ?? 10,
+        },
+      )
+      .then((result) => createSuccessEnvelope(result, correlationId));
   }
+}
+
+function authority(
+  tenantId: string | undefined,
+  actorId: string,
+  permissions: string,
+  organizationIds: string,
+) {
+  return {
+    tenantId: requireTenant(tenantId),
+    actorId,
+    permissions: split(permissions),
+    organizationIds: split(organizationIds),
+  };
+}
+
+function split(value: string | undefined): string[] {
+  return (
+    value
+      ?.split(',')
+      .map((item) => item.trim())
+      .filter(Boolean) ?? []
+  );
 }
 
 function requireTenant(value?: string): string {

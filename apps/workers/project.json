@@ -12,7 +12,9 @@
     },
     "serve": {
       "executor": "nx:run-commands",
-      "options": { "command": "tsx watch apps/workers/src/main.ts" }
+      "options": {
+        "command": "tsx watch --tsconfig apps/workers/tsconfig.json apps/workers/src/main.ts"
+      }
     },
     "lint": {
       "executor": "nx:run-commands",

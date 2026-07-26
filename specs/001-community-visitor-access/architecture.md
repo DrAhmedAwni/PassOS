@@ -5,18 +5,18 @@
 ```mermaid
 C4Context
   title PassOS R1 System Context
-  Person(visitor, "Accountless Visitor", "Completes and presents a Pass")
-  Person(host, "Authorized Host", "Creates and manages invitations")
-  Person(guard, "Scanner Operator", "Scans and confirms physical Movement")
+  Person(visitor, "Mobile Guest / User", "Activates invitations and presents a Pass in PassOS Mobile")
+  Person(host, "Authorized Mobile User", "Creates and manages invitations in PassOS Mobile")
+  Person(guard, "Authorized Mobile Staff", "Uses permission-controlled Staff mode to scan and confirm physical Movement")
   Person(admin, "Organization/Security Admin", "Configures and governs operations")
   Person(platform, "Platform Operator", "Provisions and supports scoped Tenants")
   System(passos, "PassOS R1", "Multi-tenant QR access operating platform")
   System_Ext(idp, "OIDC Identity Provider", "Authentication, MFA, sessions")
   System_Ext(msg, "Messaging Providers", "Email/SMS/approved channels")
   System_Ext(storage, "Object Storage / File Scanner", "Files and evidence")
-  Rel(visitor, passos, "Secure link / QR presentation")
-  Rel(host, passos, "Invitation and Pass management")
-  Rel(guard, passos, "Device/Operator scan and confirmation")
+  Rel(visitor, passos, "PassOS Mobile app/deep link / QR presentation")
+  Rel(host, passos, "PassOS Mobile invitation and Pass management")
+  Rel(guard, passos, "PassOS Mobile Staff mode / Device/Operator scan and confirmation")
   Rel(admin, passos, "Configuration, operations, reporting")
   Rel(platform, passos, "Tenant/package/support controls")
   Rel(passos, idp, "OAuth2/OIDC")
@@ -28,19 +28,20 @@ C4Context
 
 ```mermaid
 flowchart TB
-  subgraph PublicAndUser[User Trust Boundary]
-    UW[Responsive User Web]
-  end
   subgraph PrivilegedWeb[Privileged Browser Boundary]
     AW[Admin Web]
     PC[Platform Console]
   end
-  subgraph Device[Managed Scanner Device Boundary]
-    SA[React Native Scanner]
+  subgraph Device[Android / iPhone Mobile Boundary]
+    MA[Expo PassOS Mobile Development/Production Build]
+    PM[Pass Mode]
+    SM[Permission-controlled Staff Mode]
     LS[(Encrypted Local SQLite)]
-    KS[Android Keystore]
-    SA --- LS
-    SA --- KS
+    KS[Android Keystore / iOS Keychain]
+    MA --- PM
+    MA --- SM
+    MA --- LS
+    MA --- KS
   end
   subgraph Platform[PassOS Platform Boundary]
     GW[API Gateway / WAF]
@@ -62,19 +63,24 @@ flowchart TB
   end
   IDP[OIDC Provider]
   MSG[Messaging Providers]
-  UW --> GW
   AW --> GW
   PC --> GW
-  SA --> GW
+  MA --> GW
   API --> IDP
   WK --> MSG
 ```
+
+PassOS Mobile uses Expo Continuous Native Generation. `app.json`, Expo config
+plugins, JavaScript/TypeScript source, and EAS profiles are authoritative; Android
+and iOS projects are generated reproducibly with `expo prebuild --clean` locally or
+by EAS Build. Expo Go is not an approved scanner runtime because development builds
+are required for production-equivalent native modules and configuration.
 
 ## Canonical Access Sequence
 
 ```mermaid
 sequenceDiagram
-  participant S as Scanner App
+  participant S as PassOS Mobile Staff Mode
   participant A as API/Authorization
   participant D as Decision Module
   participant P as PostgreSQL

@@ -33,9 +33,9 @@ async function main(): Promise<void> {
        FROM migration_journal ORDER BY migration_id`,
     );
     if (
-      journal.rows.length !== 15 ||
+      journal.rows.length !== 28 ||
       journal.rows.some((row) => row.result !== 'succeeded') ||
-      journal.rows.at(-1)?.migration_id !== '015-commercial-support'
+      journal.rows.at(-1)?.migration_id !== '028-client-invitation-approval'
     )
       throw new Error('MIGRATION_JOURNAL_INCOMPLETE');
 
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     const rerunCount = await qualification.query<{ count: string }>(
       'SELECT count(*)::text count FROM migration_journal',
     );
-    if (rerunCount.rows[0]?.count !== '15') throw new Error('MIGRATION_RERUN_NOT_IDEMPOTENT');
+    if (rerunCount.rows[0]?.count !== '28') throw new Error('MIGRATION_RERUN_NOT_IDEMPOTENT');
 
     const originalChecksum = journal.rows[0]!.checksum_sha256;
     await qualification.query(

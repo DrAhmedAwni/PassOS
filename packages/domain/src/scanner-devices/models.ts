@@ -13,6 +13,7 @@ export interface ScannerDevice {
   readonly tenantId: string;
   readonly hardwareIdDigest: string;
   readonly publicKeyPem: string;
+  readonly encryptionPublicKey?: string;
   readonly credentialVersion: number;
   readonly lifecycle: DeviceLifecycle;
   readonly integrityState: 'trusted' | 'failed' | 'unknown';
@@ -36,6 +37,7 @@ export interface DeviceEnrollment {
   readonly requesterId: string;
   readonly requestedHardwareDigest?: string;
   readonly requestedPublicKeyPem?: string;
+  readonly requestedEncryptionPublicKey?: string;
   readonly requestedAppVersion?: string;
   readonly status: 'issued' | 'pending' | 'approved' | 'rejected' | 'expired' | 'consumed';
   readonly issuedAt: string;

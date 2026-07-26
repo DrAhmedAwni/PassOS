@@ -140,6 +140,18 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '422': { $ref: '#/components/responses/Error' }
+  /organizations/setup:
+    post:
+      tags: [Organizations]
+      operationId: setupClientOrganization
+      summary: Atomically create a client organization, site, gate, host, and allowance
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /sites:
     get:
       tags: [Locations]
@@ -278,6 +290,17 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
+  /mobile/host-context:
+    get:
+      tags: [Invitations]
+      operationId: getMobileHostContext
+      summary: Resolve the signed-in resident identity and assigned invitation destinations
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /invitations:
     get:
       tags: [Invitations]
@@ -365,6 +388,16 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '404': { $ref: '#/components/responses/Error' }
+  /passes/{passId}/history:
+    get:
+      tags: [Passes]
+      operationId: getPassHistory
+      summary: Get immutable Pass lifecycle history
+      parameters: [ { $ref: '#/components/parameters/PassId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /passes/{passId}/reschedule:
     post:
       tags: [Passes]
@@ -419,17 +452,66 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '410': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /public/pass-links/{linkToken}/acknowledgments:
+    post:
+      tags: [Passes]
+      operationId: acknowledgePublicPassInstructions
+      summary: Record accountless visitor instruction acknowledgment
+      security: []
+      parameters:
+        - name: linkToken
+          in: path
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 512 }
+        - { $ref: '#/components/parameters/AcceptLanguage' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
   /scanner-devices/enrollments:
     post:
       tags: [Scanner Devices]
       operationId: requestDeviceEnrollment
       summary: Request Device Enrollment
-      security: []
       parameters: [ { $ref: '#/components/parameters/IdempotencyKey' } ]
       requestBody: { $ref: '#/components/requestBodies/Command' }
       responses:
         '202': { $ref: '#/components/responses/Success' }
         '422': { $ref: '#/components/responses/Error' }
+  /scanner-devices/enrollments/submit:
+    post:
+      tags: [Scanner Devices]
+      operationId: submitDeviceEnrollment
+      summary: Submit a phone-bound Staff device enrollment
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, hardwareId, publicKeyPem, encryptionPublicKey, appVersion, proofSignature]
+              properties:
+                code: { type: string, pattern: '^[A-Za-z0-9_-]{32}$' }
+                hardwareId: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                publicKeyPem: { type: string, maxLength: 256 }
+                encryptionPublicKey: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                appVersion: { type: string }
+                proofSignature: { type: string, pattern: '^[A-Za-z0-9_-]{86}$' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /scanner-devices/enrollments/status:
+    post:
+      tags: [Scanner Devices]
+      operationId: getDeviceEnrollmentStatus
+      summary: Read a submitted device enrollment by its one-time code and hardware binding
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
   /scanner-devices/enrollments/{enrollmentId}/decision:
     post:
       tags: [Scanner Devices]
@@ -688,6 +770,10 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/TenantContext' }
         - { $ref: '#/components/parameters/PageCursor' }
+        - name: passId
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/Uuid' }
       responses:
         '200': { $ref: '#/components/responses/PagedSuccess' }
         '403': { $ref: '#/components/responses/Error' }
@@ -815,6 +901,167 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/PagedSuccess' }
         '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/tenants/{tenantId}/summary:
+    get:
+      tags: [Subscriptions and Entitlements]
+      operationId: getPlatformCommercialSummary
+      summary: View customer account, subscription, capacity, provider health, and release eligibility
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/tenants/{tenantId}/provision:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: configurePlatformCommercialPackage
+      summary: Configure or replace a tenant package and its entitlements
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/tenants/{tenantId}/impact-preview:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: previewPlatformLifecycleImpact
+      summary: Preview lifecycle impact without mutating access truth
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/tenants/{tenantId}/lifecycle/{state}:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: applyPlatformLifecycle
+      summary: Apply an audited commercial lifecycle state
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: state, in: path, required: true, schema: { type: string, enum: [provisioning, active, limited, suspended, offboarding, ended] } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/tenants/{tenantId}/provider-state:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: recordPlatformProviderState
+      summary: Record provider sync, grace, degradation, or ending state
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/commercial/audit:
+    get:
+      tags: [Audit]
+      operationId: listPlatformCommercialAudit
+      summary: List platform commercial and support evidence without tenant operational data
+      parameters:
+        - { name: tenantId, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/analytics/overview:
+    get:
+      tags: [Reports and Exports]
+      operationId: getPlatformPortfolioAnalytics
+      summary: View privacy-safe aggregate usage analytics across subscribed clients
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: tenantId, in: query, required: false, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/overview:
+    get:
+      tags: [Reports and Exports]
+      operationId: getPlatformBusinessIntelligence
+      summary: View provider-independent platform health, onboarding, security, finance, and export status
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/billing/tenants/{tenantId}/profile:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: configurePlatformBillingProfile
+      summary: Configure provider-independent pricing for one client tenant
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/billing/tenants/{tenantId}/invoices:
+    post:
+      tags: [Subscriptions and Entitlements]
+      operationId: createPlatformUsageInvoice
+      summary: Calculate and optionally issue an auditable usage invoice
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/analytics-schedules:
+    post:
+      tags: [Reports and Exports]
+      operationId: createPlatformAnalyticsSchedule
+      summary: Create or update a recurring aggregate analytics export
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/analytics-schedules/{scheduleId}/{status}:
+    post:
+      tags: [Reports and Exports]
+      operationId: setPlatformAnalyticsScheduleStatus
+      summary: Activate or pause a recurring aggregate analytics export
+      parameters:
+        - { name: scheduleId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: status, in: path, required: true, schema: { type: string, enum: [active, paused] } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/analytics-exports:
+    post:
+      tags: [Reports and Exports]
+      operationId: queuePlatformAnalyticsExport
+      summary: Queue an on-demand privacy-safe aggregate analytics export
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/intelligence/analytics-exports/{exportId}:
+    get:
+      tags: [Reports and Exports]
+      operationId: getPlatformAnalyticsExport
+      summary: Retrieve the status and aggregate payload of an analytics export
+      parameters:
+        - { name: exportId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /client/dashboard:
+    get:
+      tags: [Reports and Exports]
+      operationId: getClientControlCenterDashboard
+      summary: View tenant-scoped aggregate operations and read-only assigned property structure
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
   /audit-events:
     get:
       tags: [Audit]
@@ -853,39 +1100,91 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
-  /support-sessions:
+  /platform/support-sessions:
     get:
-      tags: [Support]
-      operationId: listSupportSessions
-      summary: List Support Sessions
+      tags: [Support Sessions]
+      operationId: listPlatformSupportSessions
+      summary: List requested, active, and historical platform support sessions
       parameters:
-        - { $ref: '#/components/parameters/TenantContext' }
-        - { $ref: '#/components/parameters/PageCursor' }
+        - { name: tenantId, in: query, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
       responses:
-        '200': { $ref: '#/components/responses/PagedSuccess' }
+        '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
     post:
-      tags: [Support]
-      operationId: createSupportSession
-      summary: Create Support Session
-      parameters:
-        - { $ref: '#/components/parameters/TenantContext' }
-        - { $ref: '#/components/parameters/IdempotencyKey' }
+      tags: [Support Sessions]
+      operationId: requestPlatformSupportSession
+      summary: Request a scoped time-bound support session requiring tenant approval
       requestBody: { $ref: '#/components/requestBodies/Command' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
-  /support-sessions/{supportSessionId}/end:
+  /platform/support-sessions/{supportSessionId}/extend:
     post:
-      tags: [Support]
-      operationId: endSupportSession
-      summary: End Support Session
+      tags: [Support Sessions]
+      operationId: requestPlatformSupportSessionExtension
+      summary: Request an extension that requires fresh tenant approval
       parameters:
         - name: supportSessionId
           in: path
           required: true
           schema: { $ref: '#/components/schemas/Uuid' }
-        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { $ref: '#/components/requestBodies/Command' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /platform/support-sessions/{supportSessionId}/end:
+    post:
+      tags: [Support Sessions]
+      operationId: endPlatformSupportSession
+      summary: End the requesting operator's support session
+      parameters:
+        - name: supportSessionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenant/support-sessions:
+    get:
+      tags: [Support Sessions]
+      operationId: listTenantSupportSessions
+      summary: List support requests and visible sessions for the authenticated tenant
+      parameters:
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenant/support-sessions/{supportSessionId}/approve:
+    post:
+      tags: [Support Sessions]
+      operationId: approveTenantSupportSession
+      summary: Approve exact support scope, actions, actor, and expiry as a tenant administrator
+      parameters:
+        - { name: supportSessionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenant/support-sessions/{supportSessionId}/reject:
+    post:
+      tags: [Support Sessions]
+      operationId: rejectTenantSupportSession
+      summary: Reject a pending support request as a tenant administrator
+      parameters:
+        - { name: supportSessionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { $ref: '#/components/parameters/TenantContext' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /tenant/support-sessions/{supportSessionId}/revoke:
+    post:
+      tags: [Support Sessions]
+      operationId: revokeTenantSupportSession
+      summary: Immediately revoke support access as a tenant administrator
+      parameters:
+        - { name: supportSessionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { $ref: '#/components/parameters/TenantContext' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
@@ -1069,24 +1368,10 @@ components:
         movementId: { $ref: '#/components/schemas/Uuid' }
         occupancyCount: { type: integer, minimum: 0 }
         correlationId: { type: string }
-    OfflineCredentialProjection:
-      type: object
-      additionalProperties: false
-      required: [lookupDigest, status, directions]
-      properties:
-        lookupDigest:
-          type: string
-          minLength: 43
-          maxLength: 43
-          description: Keyed lookup digest; never a raw credential or presentation.
-        status: { type: string, enum: [active, revoked, expired, fully-used] }
-        directions:
-          type: array
-          items: { type: string, enum: [entry, exit] }
     OfflineBundle:
       type: object
       additionalProperties: false
-      required: [id, tenantId, organizationId, siteId, accessPointId, deviceId, direction, schemaVersion, bundleVersion, policyVersionId, configurationVersionId, riskTier, issuedAt, expiresAt, credentials, reasonTaxonomy, signatureProfileId, encryptionProfileId, contentHash, signature, status]
+      required: [id, tenantId, organizationId, siteId, accessPointId, deviceId, direction, schemaVersion, bundleVersion, policyVersionId, configurationVersionId, riskTier, issuedAt, expiresAt, signatureProfileId, encryptionProfileId, encryptedProjection, signedPayload, contentHash, signature, status]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         tenantId: { $ref: '#/components/schemas/Uuid' }
@@ -1102,21 +1387,17 @@ components:
         riskTier: { type: string, enum: [low] }
         issuedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
-        credentials:
-          type: array
-          items: { $ref: '#/components/schemas/OfflineCredentialProjection' }
-        reasonTaxonomy:
-          type: array
-          items: { type: string }
         signatureProfileId: { type: string }
-        encryptionProfileId: { type: string, enum: [android-keystore-aes-256-gcm-v1] }
+        encryptionProfileId: { type: string, enum: [platform-keystore-aes-256-gcm-v1] }
+        encryptedProjection: { type: string, pattern: '^[A-Za-z0-9_-]+$' }
+        signedPayload: { type: string, pattern: '^[A-Za-z0-9_-]+$' }
         contentHash: { type: string, pattern: '^[0-9a-f]{64}$' }
         signature: { type: string }
         status: { type: string, enum: [published, revoked, expired] }
     OfflineSyncEvent:
       type: object
       additionalProperties: false
-      required: [localId, idempotencyKey, tenantId, deviceId, bundleId, localSequence, deviceOccurredAt, monotonicMilliseconds, eventType, payloadHash]
+      required: [localId, idempotencyKey, tenantId, deviceId, bundleId, localSequence, deviceOccurredAt, monotonicMilliseconds, eventType, payloadHash, payload]
       properties:
         localId: { type: string }
         idempotencyKey: { type: string }
@@ -1128,6 +1409,7 @@ components:
         monotonicMilliseconds: { type: number, minimum: 0 }
         eventType: { type: string, enum: [attempt, decision, confirmation, incident] }
         payloadHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        payload: { type: object, additionalProperties: true }
     OfflineSyncBatch:
       type: object
       additionalProperties: false

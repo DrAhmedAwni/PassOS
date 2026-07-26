@@ -110,6 +110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organizations/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically create a client organization, site, gate, host, and allowance */
+        post: operations["setupClientOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites": {
         parameters: {
             query?: never;
@@ -234,6 +251,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile/host-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve the signed-in resident identity and assigned invitation destinations */
+        get: operations["getMobileHostContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations": {
         parameters: {
             query?: never;
@@ -337,6 +371,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/passes/{passId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get immutable Pass lifecycle history */
+        get: operations["getPassHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/passes/{passId}/reschedule": {
         parameters: {
             query?: never;
@@ -405,6 +456,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pass-links/{linkToken}/acknowledgments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record accountless visitor instruction acknowledgment */
+        post: operations["acknowledgePublicPassInstructions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scanner-devices/enrollments": {
         parameters: {
             query?: never;
@@ -416,6 +484,40 @@ export interface paths {
         put?: never;
         /** Request Device Enrollment */
         post: operations["requestDeviceEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner-devices/enrollments/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a phone-bound Staff device enrollment */
+        post: operations["submitDeviceEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner-devices/enrollments/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a submitted device enrollment by its one-time code and hardware binding */
+        post: operations["getDeviceEnrollmentStatus"];
         delete?: never;
         options?: never;
         head?: never;
@@ -866,6 +968,261 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/commercial/tenants/{tenantId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View customer account, subscription, capacity, provider health, and release eligibility */
+        get: operations["getPlatformCommercialSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/commercial/tenants/{tenantId}/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Configure or replace a tenant package and its entitlements */
+        post: operations["configurePlatformCommercialPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/commercial/tenants/{tenantId}/impact-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview lifecycle impact without mutating access truth */
+        post: operations["previewPlatformLifecycleImpact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/commercial/tenants/{tenantId}/lifecycle/{state}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply an audited commercial lifecycle state */
+        post: operations["applyPlatformLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/commercial/tenants/{tenantId}/provider-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record provider sync, grace, degradation, or ending state */
+        post: operations["recordPlatformProviderState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/commercial/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List platform commercial and support evidence without tenant operational data */
+        get: operations["listPlatformCommercialAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View privacy-safe aggregate usage analytics across subscribed clients */
+        get: operations["getPlatformPortfolioAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View provider-independent platform health, onboarding, security, finance, and export status */
+        get: operations["getPlatformBusinessIntelligence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/billing/tenants/{tenantId}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Configure provider-independent pricing for one client tenant */
+        post: operations["configurePlatformBillingProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/billing/tenants/{tenantId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculate and optionally issue an auditable usage invoice */
+        post: operations["createPlatformUsageInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/analytics-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update a recurring aggregate analytics export */
+        post: operations["createPlatformAnalyticsSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/analytics-schedules/{scheduleId}/{status}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate or pause a recurring aggregate analytics export */
+        post: operations["setPlatformAnalyticsScheduleStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/analytics-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue an on-demand privacy-safe aggregate analytics export */
+        post: operations["queuePlatformAnalyticsExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/intelligence/analytics-exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve the status and aggregate payload of an analytics export */
+        get: operations["getPlatformAnalyticsExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View tenant-scoped aggregate operations and read-only assigned property structure */
+        get: operations["getClientControlCenterDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-events": {
         parameters: {
             query?: never;
@@ -917,25 +1274,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/support-sessions": {
+    "/platform/support-sessions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Support Sessions */
-        get: operations["listSupportSessions"];
+        /** List requested, active, and historical platform support sessions */
+        get: operations["listPlatformSupportSessions"];
         put?: never;
-        /** Create Support Session */
-        post: operations["createSupportSession"];
+        /** Request a scoped time-bound support session requiring tenant approval */
+        post: operations["requestPlatformSupportSession"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/support-sessions/{supportSessionId}/end": {
+    "/platform/support-sessions/{supportSessionId}/extend": {
         parameters: {
             query?: never;
             header?: never;
@@ -944,8 +1301,93 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End Support Session */
-        post: operations["endSupportSession"];
+        /** Request an extension that requires fresh tenant approval */
+        post: operations["requestPlatformSupportSessionExtension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/support-sessions/{supportSessionId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the requesting operator's support session */
+        post: operations["endPlatformSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/support-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List support requests and visible sessions for the authenticated tenant */
+        get: operations["listTenantSupportSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/support-sessions/{supportSessionId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve exact support scope, actions, actor, and expiry as a tenant administrator */
+        post: operations["approveTenantSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/support-sessions/{supportSessionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a pending support request as a tenant administrator */
+        post: operations["rejectTenantSupportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/support-sessions/{supportSessionId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Immediately revoke support access as a tenant administrator */
+        post: operations["revokeTenantSupportSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1010,13 +1452,6 @@ export interface components {
             occupancyCount: number;
             correlationId: string;
         };
-        OfflineCredentialProjection: {
-            /** @description Keyed lookup digest; never a raw credential or presentation. */
-            lookupDigest: string;
-            /** @enum {string} */
-            status: "active" | "revoked" | "expired" | "fully-used";
-            directions: ("entry" | "exit")[];
-        };
         OfflineBundle: {
             id: components["schemas"]["Uuid"];
             tenantId: components["schemas"]["Uuid"];
@@ -1036,11 +1471,11 @@ export interface components {
             issuedAt: string;
             /** Format: date-time */
             expiresAt: string;
-            credentials: components["schemas"]["OfflineCredentialProjection"][];
-            reasonTaxonomy: string[];
             signatureProfileId: string;
             /** @enum {string} */
-            encryptionProfileId: "android-keystore-aes-256-gcm-v1";
+            encryptionProfileId: "platform-keystore-aes-256-gcm-v1";
+            encryptedProjection: string;
+            signedPayload: string;
             contentHash: string;
             signature: string;
             /** @enum {string} */
@@ -1059,6 +1494,9 @@ export interface components {
             /** @enum {string} */
             eventType: "attempt" | "decision" | "confirmation" | "incident";
             payloadHash: string;
+            payload: {
+                [key: string]: unknown;
+            };
         };
         OfflineSyncBatch: {
             deviceId: components["schemas"]["Uuid"];
@@ -1340,6 +1778,23 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    setupClientOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
     listSites: {
         parameters: {
             query?: {
@@ -1555,6 +2010,23 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
+    getMobileHostContext: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     listInvitations: {
         parameters: {
             query?: {
@@ -1691,6 +2163,22 @@ export interface operations {
             404: components["responses"]["Error"];
         };
     };
+    getPassHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                passId: components["parameters"]["PassId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     reschedulePass: {
         parameters: {
             query?: never;
@@ -1763,6 +2251,23 @@ export interface operations {
             429: components["responses"]["Error"];
         };
     };
+    acknowledgePublicPassInstructions: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                linkToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            404: components["responses"]["Error"];
+        };
+    };
     requestDeviceEnrollment: {
         parameters: {
             query?: never;
@@ -1776,6 +2281,43 @@ export interface operations {
         responses: {
             202: components["responses"]["Success"];
             422: components["responses"]["Error"];
+        };
+    };
+    submitDeviceEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    hardwareId: string;
+                    publicKeyPem: string;
+                    encryptionPublicKey: string;
+                    appVersion: string;
+                    proofSignature: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+        };
+    };
+    getDeviceEnrollmentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
         };
     };
     decideDeviceEnrollment: {
@@ -2138,6 +2680,7 @@ export interface operations {
             query?: {
                 /** @description Opaque cursor. Server responses are bounded to at most 100 items per page. */
                 cursor?: components["parameters"]["PageCursor"];
+                passId?: components["schemas"]["Uuid"];
             };
             header: {
                 /** @description Requested tenant context; never accepted as authorization by itself. */
@@ -2326,6 +2869,235 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
+    getPlatformCommercialSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    configurePlatformCommercialPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    previewPlatformLifecycleImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    applyPlatformLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+                state: "provisioning" | "active" | "limited" | "suspended" | "offboarding" | "ended";
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    recordPlatformProviderState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listPlatformCommercialAudit: {
+        parameters: {
+            query?: {
+                tenantId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getPlatformPortfolioAnalytics: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tenantId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getPlatformBusinessIntelligence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    configurePlatformBillingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createPlatformUsageInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createPlatformAnalyticsSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    setPlatformAnalyticsScheduleStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduleId: components["schemas"]["Uuid"];
+                status: "active" | "paused";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    queuePlatformAnalyticsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getPlatformAnalyticsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getClientControlCenterDashboard: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
     listAuditEvents: {
         parameters: {
             query?: {
@@ -2379,33 +3151,25 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
-    listSupportSessions: {
+    listPlatformSupportSessions: {
         parameters: {
-            query?: {
-                /** @description Opaque cursor. Server responses are bounded to at most 100 items per page. */
-                cursor?: components["parameters"]["PageCursor"];
+            query: {
+                tenantId: components["schemas"]["Uuid"];
             };
-            header: {
-                /** @description Requested tenant context; never accepted as authorization by itself. */
-                "X-Tenant-Id": components["parameters"]["TenantContext"];
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["PagedSuccess"];
+            200: components["responses"]["Success"];
             403: components["responses"]["Error"];
         };
     };
-    createSupportSession: {
+    requestPlatformSupportSession: {
         parameters: {
             query?: never;
-            header: {
-                /** @description Requested tenant context; never accepted as authorization by itself. */
-                "X-Tenant-Id": components["parameters"]["TenantContext"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2415,11 +3179,94 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
-    endSupportSession: {
+    requestPlatformSupportSessionExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supportSessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Command"];
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    endPlatformSupportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supportSessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listTenantSupportSessions: {
         parameters: {
             query?: never;
             header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    approveTenantSupportSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path: {
+                supportSessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    rejectTenantSupportSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
+            };
+            path: {
+                supportSessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Success"];
+            403: components["responses"]["Error"];
+        };
+    };
+    revokeTenantSupportSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Requested tenant context; never accepted as authorization by itself. */
+                "X-Tenant-Id": components["parameters"]["TenantContext"];
             };
             path: {
                 supportSessionId: components["schemas"]["Uuid"];

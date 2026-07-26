@@ -14,6 +14,14 @@ describe('US10 scanner-device contract', () => {
       siteAuthorityRequired: true,
       assignmentRequired: true,
     });
+    expect(us10DeviceRouteContracts.submission).toMatchObject({
+      method: 'POST',
+      publicWithProofOfPossession: true,
+    });
+    expect(us10DeviceRouteContracts.status).toMatchObject({
+      enrollmentSecretRequired: true,
+      hardwareBindingRequired: true,
+    });
     expect(us10DeviceRouteContracts.revoke).toMatchObject({
       method: 'POST',
       deviceProofStopsImmediately: true,

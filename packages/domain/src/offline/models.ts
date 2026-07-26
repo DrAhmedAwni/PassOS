@@ -22,7 +22,7 @@ export interface OfflineBundle {
   readonly credentials: readonly OfflineCredentialProjection[];
   readonly reasonTaxonomy: readonly string[];
   readonly signatureProfileId: string;
-  readonly encryptionProfileId: 'android-keystore-aes-256-gcm-v1';
+  readonly encryptionProfileId: 'platform-keystore-aes-256-gcm-v1';
   readonly contentHash: string;
   readonly signature: string;
   readonly status: 'published' | 'revoked' | 'expired';
@@ -41,6 +41,7 @@ export interface OfflineSyncEvent {
   readonly monotonicMilliseconds: number;
   readonly eventType: 'attempt' | 'decision' | 'confirmation' | 'incident';
   readonly payloadHash: string;
+  readonly payload?: Readonly<Record<string, unknown>>;
 }
 
 export interface SyncSession {

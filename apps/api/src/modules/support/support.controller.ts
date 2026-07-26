@@ -1,15 +1,27 @@
-import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
-import { InMemorySupportSessionRepository, SupportSessionService } from '@passos/application';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { createSuccessEnvelope } from '@passos/api-contracts';
 
-const support = new SupportSessionService(new InMemorySupportSessionRepository());
+import {
+  PostgresSupportService,
+  type SupportAuthority,
+  type TenantSupportAuthority,
+} from '../../adapters/postgresql/support.service.js';
+import { PlatformRoute } from '../../platform/authentication/authentication.decorators.js';
 
 @Controller('platform/support-sessions')
+@PlatformRoute()
 export class SupportController {
+  constructor(
+    @Inject(PostgresSupportService)
+    private readonly support: PostgresSupportService,
+  ) {}
+
   @Post()
-  request(
-    @Headers('x-actor-id') platformActorId: string,
+  async request(
+    @Headers('x-actor-id') actorId: string,
     @Headers('x-platform-permissions') permissions: string,
-    @Headers('x-step-up-at') stepUpAt: string,
+    @Headers('x-step-up-at') stepUpAt: string | undefined,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
     @Body()
     body: {
       tenantId: string;
@@ -19,63 +31,177 @@ export class SupportController {
       durationMinutes: number;
     },
   ) {
-    return support.request(authority(platformActorId, permissions, stepUpAt), body, now());
-  }
-
-  @Post(':sessionId/approve')
-  approve(
-    @Param('sessionId') sessionId: string,
-    @Headers('x-tenant-actor-id') tenantActorId: string,
-    @Headers('x-tenant-permissions') permissions: string,
-  ) {
-    return support.approve(sessionId, tenantActorId, split(permissions), now());
+    return createSuccessEnvelope(
+      await this.support.request(authority(actorId, permissions, stepUpAt), body),
+      correlationId,
+    );
   }
 
   @Post(':sessionId/enforce')
-  enforce(
+  async enforce(
     @Param('sessionId') sessionId: string,
-    @Headers('x-actor-id') platformActorId: string,
+    @Headers('x-actor-id') actorId: string,
     @Headers('x-platform-permissions') permissions: string,
-    @Headers('x-step-up-at') stepUpAt: string,
+    @Headers('x-step-up-at') stepUpAt: string | undefined,
     @Body() body: { tenantId: string; scope: string; action: string },
+    @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    return support.enforce(
-      sessionId,
-      authority(platformActorId, permissions, stepUpAt),
-      body.tenantId,
-      body.scope,
-      body.action,
-      now(),
+    return createSuccessEnvelope(
+      await this.support.enforce(authority(actorId, permissions, stepUpAt), sessionId, body),
+      correlationId,
     );
   }
 
   @Post(':sessionId/revoke')
-  revoke(@Param('sessionId') sessionId: string, @Headers('x-tenant-actor-id') actorId: string) {
-    return support.revoke(sessionId, actorId, now());
+  async revoke(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-platform-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.close(authority(actorId, permissions), sessionId, 'revoked'),
+      correlationId,
+    );
   }
 
   @Post(':sessionId/end')
-  end(@Param('sessionId') sessionId: string, @Headers('x-actor-id') actorId: string) {
-    return support.end(sessionId, actorId, now());
+  async end(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-platform-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.close(authority(actorId, permissions), sessionId, 'ended'),
+      correlationId,
+    );
+  }
+
+  @Post(':sessionId/extend')
+  async extend(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-platform-permissions') permissions: string,
+    @Headers('x-step-up-at') stepUpAt: string | undefined,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+    @Body() body: { durationMinutes: number },
+  ) {
+    return createSuccessEnvelope(
+      await this.support.extend(
+        authority(actorId, permissions, stepUpAt),
+        sessionId,
+        body.durationMinutes,
+      ),
+      correlationId,
+    );
   }
 
   @Get()
-  visible(
+  async list(
     @Query('tenantId') tenantId: string,
-    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-platform-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
   ) {
-    if (!split(permissions).includes('support:view'))
-      throw new Error('TENANT_SUPPORT_VIEW_REQUIRED');
-    return support.visible(tenantId, now());
+    return createSuccessEnvelope(
+      await this.support.list(authority(actorId, permissions), tenantId),
+      correlationId,
+    );
+  }
+
+  @Get('audit')
+  async audit(
+    @Query('tenantId') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-platform-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.audit(authority(actorId, permissions), tenantId),
+      correlationId,
+    );
   }
 }
 
-function authority(platformActorId: string, rawPermissions: string, stepUpAt: string) {
-  return { platformActorId, platformPermissions: split(rawPermissions), stepUpAt };
+@Controller('tenant/support-sessions')
+export class TenantSupportController {
+  constructor(
+    @Inject(PostgresSupportService)
+    private readonly support: PostgresSupportService,
+  ) {}
+
+  @Get()
+  async list(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.list(tenantAuthority(actorId, permissions, tenantId), tenantId),
+      correlationId,
+    );
+  }
+
+  @Post(':sessionId/approve')
+  async approve(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.approve(tenantAuthority(actorId, permissions, tenantId), sessionId),
+      correlationId,
+    );
+  }
+
+  @Post(':sessionId/reject')
+  async reject(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.reject(tenantAuthority(actorId, permissions, tenantId), sessionId),
+      correlationId,
+    );
+  }
+
+  @Post(':sessionId/revoke')
+  async revoke(
+    @Param('sessionId') sessionId: string,
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Headers('x-tenant-permissions') permissions: string,
+    @Headers('x-correlation-id') correlationId = 'server-generated',
+  ) {
+    return createSuccessEnvelope(
+      await this.support.revokeByTenant(tenantAuthority(actorId, permissions, tenantId), sessionId),
+      correlationId,
+    );
+  }
 }
-function split(value: string) {
-  return value?.split(',').map((item) => item.trim()) ?? [];
+
+function authority(actorId: string, rawPermissions: string, stepUpAt?: string): SupportAuthority {
+  return {
+    actorId,
+    permissions: rawPermissions
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+    ...(stepUpAt === undefined ? {} : { stepUpAt }),
+  };
 }
-function now() {
-  return new Date().toISOString();
+
+function tenantAuthority(
+  actorId: string,
+  rawPermissions: string,
+  tenantId: string,
+): TenantSupportAuthority {
+  return { ...authority(actorId, rawPermissions), tenantId };
 }
